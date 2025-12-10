@@ -38,20 +38,22 @@ class Data {
       category = json["category"] == null
           ? null
           : (json["category"] as List)
-              .map((e) => Services.fromJson(e))
-              .toList();
+          .map((e) => Services.fromJson(e as Map<String, dynamic>))
+          .toList();
     }
     if (json["popular"] is List) {
       popular = json["popular"] == null
           ? null
           : (json["popular"] as List)
-              .map((e) => PopularServices.fromJson(e))
-              .toList();
+          .map((e) => PopularServices.fromJson(e as Map<String, dynamic>))
+          .toList();
     }
     if (json["best"] is List) {
       best = json["best"] == null
           ? null
-          : (json["best"] as List).map((e) => BestShops.fromJson(e)).toList();
+          : (json["best"] as List)
+          .map((e) => BestShops.fromJson(e as Map<String, dynamic>))
+          .toList();
     }
   }
 
@@ -70,55 +72,7 @@ class Data {
   }
 }
 
-// class BestShops {
-//   String? name;
-//   int? id;
-//   String? image;
-//   String? address;
-//   String? imageUri;
-//   String? avgRating;
-//
-//   BestShops(
-//       {this.name,
-//       this.id,
-//       this.image,
-//       this.address,
-//       this.imageUri,
-//       this.avgRating});
-//
-//   BestShops.fromJson(Map<String, dynamic> json) {
-//     if (json["name"] is String) {
-//       name = json["name"];
-//     }
-//     if (json["id"] is int) {
-//       id = json["id"];
-//     }
-//     if (json["image"] is String) {
-//       image = json["image"];
-//     }
-//     if (json["address"] is String) {
-//       address = json["address"];
-//     }
-//     if (json["imageUri"] is String) {
-//       imageUri = json["imageUri"];
-//     }
-//     if (json["avg_rating"] is String) {
-//       avgRating = json["avg_rating"];
-//     }
-//   }
-//
-//   Map<String, dynamic> toJson() {
-//     final Map<String, dynamic> map = <String, dynamic>{};
-//     map["name"] = name;
-//     map["id"] = id;
-//     map["image"] = image;
-//     map["address"] = address;
-//     map["imageUri"] = imageUri;
-//     map["avg_rating"] = avgRating;
-//     return map;
-//   }
-// }
-
+/// Extended to support nearby shops, distance, and flags.
 class BestShops {
   String? name;
   int? id;
@@ -127,9 +81,20 @@ class BestShops {
   String? imageUri;
   String? avgRating;
 
-  // ADD THESE TWO FIELDS
   double? latitude;
   double? longitude;
+  double? distance;
+
+  int? isBest;
+  int? isPopular;
+
+  String? serviceId;
+  String? employeeId;
+  String? packageId;
+
+  List<String>? serviceNames;
+  List<String>? packageNames;
+  List<String>? employeeNames;
 
   BestShops({
     this.name,
@@ -140,6 +105,15 @@ class BestShops {
     this.avgRating,
     this.latitude,
     this.longitude,
+    this.distance,
+    this.isBest,
+    this.isPopular,
+    this.serviceId,
+    this.employeeId,
+    this.packageId,
+    this.serviceNames,
+    this.packageNames,
+    this.employeeNames,
   });
 
   BestShops.fromJson(Map<String, dynamic> json) {
@@ -148,14 +122,63 @@ class BestShops {
     if (json["image"] is String) image = json["image"];
     if (json["address"] is String) address = json["address"];
     if (json["imageUri"] is String) imageUri = json["imageUri"];
-    if (json["avg_rating"] is String) avgRating = json["avg_rating"];
 
-    // ADD THESE LINES - Adjust keys if your API uses 'lat'/'lng'
-    if (json["latitude"] != null) {
-      latitude = (json["latitude"] is num) ? json["latitude"].toDouble() : null;
+    // PHASE 2: average rating always stored as string
+    if (json.containsKey("avg_rating") && json["avg_rating"] != null) {
+      avgRating = json["avg_rating"].toString();
+    } else {
+      avgRating = "0.0";
     }
+
+    // PHASE 2: latitude can be string or number
+    if (json["latitude"] != null) {
+      latitude = double.tryParse(json["latitude"].toString());
+    }
+
+    // PHASE 2: longitude can be string or number
     if (json["longitude"] != null) {
-      longitude = (json["longitude"] is num) ? json["longitude"].toDouble() : null;
+      longitude = double.tryParse(json["longitude"].toString());
+    }
+
+    // PHASE 2: distance: always safe numeric, default 0
+    if (json["distance"] != null) {
+      distance = double.tryParse(json["distance"].toString()) ?? 0.0;
+    } else {
+      distance = 0.0;
+    }
+
+    if (json["is_best"] is int) {
+      isBest = json["is_best"] as int;
+    }
+    if (json["is_popular"] is int) {
+      isPopular = json["is_popular"] as int;
+    }
+
+    // PHASE 2: service_id, employee_id, and package_id may be lists or strings
+    if (json["service_id"] != null) {
+      serviceId = json["service_id"].toString();
+    }
+    if (json["employee_id"] != null) {
+      employeeId = json["employee_id"].toString();
+    }
+    if (json["package_id"] != null) {
+      packageId = json["package_id"].toString();
+    }
+
+    if (json["service_names"] is List) {
+      serviceNames = (json["service_names"] as List)
+          .whereType<String>()
+          .toList();
+    }
+    if (json["package_names"] is List) {
+      packageNames = (json["package_names"] as List)
+          .whereType<String>()
+          .toList();
+    }
+    if (json["employee_names"] is List) {
+      employeeNames = (json["employee_names"] as List)
+          .whereType<String>()
+          .toList();
     }
   }
 
@@ -169,6 +192,15 @@ class BestShops {
     map["avg_rating"] = avgRating;
     map["latitude"] = latitude;
     map["longitude"] = longitude;
+    map["distance"] = distance;
+    map["is_best"] = isBest;
+    map["is_popular"] = isPopular;
+    map["service_id"] = serviceId;
+    map["employee_id"] = employeeId;
+    map["package_id"] = packageId;
+    map["service_names"] = serviceNames;
+    map["package_names"] = packageNames;
+    map["employee_names"] = employeeNames;
     return map;
   }
 }
@@ -180,8 +212,13 @@ class PopularServices {
   String? imageUri;
   String? avgRating;
 
-  PopularServices(
-      {this.name, this.id, this.image, this.imageUri, this.avgRating});
+  PopularServices({
+    this.name,
+    this.id,
+    this.image,
+    this.imageUri,
+    this.avgRating,
+  });
 
   PopularServices.fromJson(Map<String, dynamic> json) {
     if (json["name"] is String) {
@@ -220,13 +257,14 @@ class Services {
   int? status;
   String? imageUri;
 
-  Services(
-      {this.id,
-      this.name,
-      this.icon,
-      this.isTrending,
-      this.status,
-      this.imageUri});
+  Services({
+    this.id,
+    this.name,
+    this.icon,
+    this.isTrending,
+    this.status,
+    this.imageUri,
+  });
 
   Services.fromJson(Map<String, dynamic> json) {
     if (json["id"] is int) {

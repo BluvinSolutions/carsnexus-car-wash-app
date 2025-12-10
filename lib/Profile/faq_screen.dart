@@ -60,7 +60,7 @@ class _FaqScreenState extends State<FaqScreen> {
             return Card(
               elevation: 3,
               margin: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(
+              shape: const RoundedRectangleBorder(
                 borderRadius: AppBorderRadius.k12,
               ),
               child: ClipRRect(
@@ -83,7 +83,7 @@ class _FaqScreenState extends State<FaqScreen> {
                     // Custom builder to change color on expansion
                     title: Builder(
                       builder: (context) {
-                        final isExpanded = ExpansionTileController.of(context).isExpanded;
+                        final isExpanded = ExpansibleController.of(context).isExpanded;
                         return Container(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           decoration: BoxDecoration(

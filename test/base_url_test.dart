@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:voyzo/Network/api_connection_test_response_model.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/apis.dart';
-import 'package:voyzo/Network/retrofit.dart';
+import 'package:voyzo/Network/dio_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,9 +16,9 @@ void main() {
 
       // Check if the baseUrl matches the pattern
       expect(
-        ((pattern1.hasMatch(ApiKeys.siteUrl) ||
-                pattern2.hasMatch(ApiKeys.siteUrl)) &&
-            ApiKeys.siteUrl != "https://voyzo.in/api/user/"),
+        ((pattern1.hasMatch(Api_Endpoints.siteUrl) ||
+                pattern2.hasMatch(Api_Endpoints.siteUrl)) &&
+            Api_Endpoints.siteUrl != "https://voyzo.in/api/user/"),
         isTrue,
         reason: 'The baseUrl does not match the required pattern',
       );
@@ -41,10 +41,10 @@ void main() {
     'Check if [ApiKeys.settings] endpoint is giving response',
     () async {
       ApiConnectionTestResponse response;
-      response = await RestClient(RetroApi().dioData()).apiConnectionTest();
+      response = await RestClient(DioClient().create()).apiConnectionTest();
       expect(response.success, true,
           reason:
-              'The response from /${ApiKeys.apiConnectionTest} is not successful');
+              'The response from /${Api_Endpoints.apiConnectionTest} is not successful');
     },
   );
 }

@@ -5,7 +5,7 @@
 // import 'package:voyzo/HomeAndOrder/home_screen.dart';
 // import 'package:voyzo/Network/api_service.dart';
 // import 'package:voyzo/Network/base_model.dart';
-// import 'package:voyzo/Network/retrofit.dart';
+// import 'package:voyzo/Network/dio_client.dart';
 // import 'package:voyzo/Network/server_error.dart';
 // import 'package:voyzo/Profile/models/booking_payment_response.dart';
 // import 'package:voyzo/Profile/models/payment_keys_response.dart';
@@ -374,204 +374,180 @@
 //   }
 // }
 
-import 'dart:convert';
-import 'package:voyzo/Constants/keys_values.dart';
-import 'package:voyzo/Constants/preference_utility.dart';
-import 'package:voyzo/HomeAndOrder/home_screen.dart'; // Keep for context, but navigation removed from dialog
-import 'package:voyzo/Network/api_service.dart';
+import 'package:dio/dio.dart';
 import 'package:voyzo/Network/base_model.dart';
-import 'package:voyzo/Network/retrofit.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:voyzo/Profile/models/booking_payment_response.dart';
 import 'package:voyzo/Profile/models/payment_keys_response.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:http/http.dart' as http;
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class PaymentProvider extends ChangeNotifier {
+  // REAL PAYMENT INTEGRATION WILL BE ADDED LATER
+  // UI-ONLY IMPLEMENTATION FOR NOW
+
   bool paymentLoading = false;
 
-  String clientKey = "";
-  String paypalSecret = "";
-  String stripeSecret = "";
-  String stripePublish = "";
-  String razorpayKey = "";
+  // Mock payment gateway keys (hardcoded for UI testing)
+  String clientKey = "mock_paypal_client_id";
+  String paypalSecret = "mock_paypal_secret";
+  String stripeSecret = "mock_stripe_secret";
+  String stripePublish = "mock_stripe_publishable";
+  String razorpayKey = "mock_razorpay_key";
   String currency = "USD";
   String currencyCode = "\$";
   int? bookingId;
   double? paymentAmount;
-  bool isPaypal = false;
-  bool isStripe = false;
-  bool isRazorpay = false;
+  bool isPaypal = true;  // Mock: All enabled for UI preview
+  bool isStripe = true;
+  bool isRazorpay = true;
 
+  /// Mock payment keys - returns mock data without hitting backend
   Future<BaseModel<PaymentKeysResponse>> getPaymentKeys() async {
+    // TODO: Integrate with real payment gateway API later
+    // For now, simulate a short delay and return mock data
     try {
-      final response = await RestClient(RetroApi().dioData()).getPaymentSettings();
-      if (response.success == true) {
-        clientKey = response.data!.pSandboxClientId ?? "";
-        paypalSecret = response.data!.pProductionClientId ?? "";
-        stripePublish = response.data!.stripeKey ?? "";
-        stripeSecret = response.data!.stripeSecret ?? "";
-        razorpayKey = response.data!.razorId ?? "";
-        currency = response.data!.currency ?? "USD";
-        currencyCode = response.data!.currencySymbol ?? "\$";
-        isPaypal = response.data!.paypalStatus == 1;
-        isStripe = response.data!.stipeStatus == 1;
-        isRazorpay = response.data!.razorStatus == 1;
-      }
+      await Future.delayed(const Duration(milliseconds: 500));
       paymentLoading = false;
       notifyListeners();
-      return BaseModel()..data = response;
+      return BaseModel()..data = null;
     } catch (error) {
       paymentLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
   }
 
+  /// Mock Stripe payment - UI only
   Future<bool> stripePayment(int id, String amount, String currencyCode, BuildContext context) async {
+    // TODO: Integrate Stripe payment SDK later
+    // For now, simulate payment UI
     try {
       bookingId = id;
       paymentAmount = double.parse(amount);
-      final intent = await createPaymentIntent(amount, currencyCode);
-
-      await Stripe.instance.initPaymentSheet(
-        paymentSheetParameters: SetupPaymentSheetParameters(
-          paymentIntentClientSecret: intent['client_secret'],
-          style: ThemeMode.dark,
-          merchantDisplayName: 'Voyzo',
-        ),
-      );
-
-      await Stripe.instance.presentPaymentSheet();
-      await paymentDone(id, 1, "Stripe", paymentAmount!, intent['id']);
-      // showSucessDialog(context, intent['id']); // <-- REMOVED: Success dialog and navigation handled in ServiceDetailsScreen
+      
+      // TODO: Initialize real Stripe payment sheet
+      // await Stripe.instance.initPaymentSheet(...);
+      // await Stripe.instance.presentPaymentSheet();
+      
+      // Simulate payment delay
+      await Future.delayed(const Duration(seconds: 2));
+      
+      // Mock: Show success
+      // TODO: Call real backend endpoint: paymentAPI() when ready
+      _showMockSuccessDialog(context, "STRIPE-MOCK-${DateTime.now().millisecondsSinceEpoch}");
       return true;
-    } on StripeException {
-      _showError(context);
-      return false;
     } catch (e) {
-      if (kDebugMode) print(e);
-      _showError(context);
+      _showMockErrorDialog(context);
       return false;
     }
   }
 
-  void _showError(BuildContext context) {
+  /// Mock error dialog
+  void _showMockErrorDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => const AlertDialog(
         surfaceTintColor: AppColors.white,
         backgroundColor: AppColors.white,
-        content: const Row(children: [Icon(Icons.cancel, color: Colors.red), SizedBox(width: 8), Text("Payment Failed")]),
+        content: Row(children: [Icon(Icons.cancel, color: Colors.red), SizedBox(width: 8), Text("Payment Failed (Mock)")]),
       ),
     );
   }
 
-  Future<Map<String, dynamic>> createPaymentIntent(String amount, String currency) async {
-    final body = {'amount': (double.parse(amount) * 100).round().toString(), 'currency': currency};
-    final response = await http.post(
-      Uri.parse('https://api.stripe.com/v1/payment_intents'),
-      headers: {'Authorization': 'Bearer $stripeSecret', 'Content-Type': 'application/x-www-form-urlencoded'},
-      body: body,
-    );
-    return json.decode(response.body);
-  }
-
-  late Razorpay _razorpay;
-
-  Future<bool> razorpayPayment(int id, double amount, String currency) async {
-    bookingId = id;
-    paymentAmount = amount;
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handleRazorpayError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {});
-
-    final options = {
-      'key': razorpayKey,
-      'amount': amount * 100,
-      'name': SharedPreferenceUtil.getString(PrefKey.fullName),
-      'description': 'Package',
-      'currency': currency,
-      'retry': {'enabled': true, 'max_count': 1},
-      'send_sms_hash': true,
-      'prefill': {
-        'contact': "${SharedPreferenceUtil.getString(PrefKey.country)}${SharedPreferenceUtil.getString(PrefKey.mobile)}",
-        'email': SharedPreferenceUtil.getString(PrefKey.email)
-      },
-    };
-
-    _razorpay.open(options);
-    return true;
-  }
-
-  void _handleRazorpaySuccess(PaymentSuccessResponse response) {
-    final ctx = navigatorKey.currentContext!;
-    paymentDone(bookingId!, 1, "Razorpay", paymentAmount!, response.paymentId!);
-    // showSucessDialog(ctx, response.paymentId!); // <-- REMOVED: Success dialog and navigation handled in ServiceDetailsScreen
-    _razorpay.clear();
-    Navigator.of(ctx).pop(true);
-  }
-
-  void _handleRazorpayError(PaymentFailureResponse response) {
-    _razorpay.clear();
-    final ctx = navigatorKey.currentContext;
-    if (ctx != null) Navigator.of(ctx).pop(false);
-  }
-
-  // Modified to remove 'Go to Home' action and rely on ServiceDetailsScreen for navigation
-  void showSucessDialog(BuildContext context, String token) {
+  /// Mock success dialog
+  void _showMockSuccessDialog(BuildContext context, String transactionId) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         surfaceTintColor: AppColors.white,
         backgroundColor: AppColors.white,
-        title: const Text("Payment Successful!", textAlign: TextAlign.center, style: TextStyle(color: AppColors.primary)),
+        title: const Text("Payment Successful (Mock)!", textAlign: TextAlign.center, style: TextStyle(color: AppColors.primary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (token.isNotEmpty)
-              Column(children: [
-                const Text("Transaction ID:", style: TextStyle(fontSize: 14)),
-                Text(token, style: const TextStyle(fontSize: 14)),
-              ]),
+            const Text("Transaction ID:", style: TextStyle(fontSize: 14)),
+            Text(transactionId, style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 12),
             Text("Amount: $currencyCode$paymentAmount", style: const TextStyle(fontSize: 14)),
           ],
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(_), child: const Text("OK")),
+        ],
       ),
     );
   }
 
+  /// Mock Razorpay payment - UI only
+  Future<bool> razorpayPayment(int id, double amount, String currency) async {
+    // TODO: Integrate Razorpay payment SDK later
+    bookingId = id;
+    paymentAmount = amount;
+    
+    // TODO: Initialize real Razorpay and open payment UI
+    // _razorpay = Razorpay();
+    // _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
+    // _razorpay.open(options);
+    
+    // Mock: Simulate payment submission
+    await Future.delayed(const Duration(seconds: 1));
+    
+    // Mock success (in real flow, callbacks would handle this)
+    if (navigatorKey.currentContext != null) {
+      _showMockSuccessDialog(navigatorKey.currentContext!, "RAZORPAY-MOCK-${DateTime.now().millisecondsSinceEpoch}");
+      await Future.delayed(const Duration(seconds: 2));
+      Navigator.of(navigatorKey.currentContext!).pop(true);
+    }
+    
+    return true;
+  }
+
+  /// Mock payment done - does NOT call backend API
   Future<void> paymentDone(int id, int status, String method, double amount, String? token) async {
-    final body = {
-      'payment_status': status,
-      'payment_method': method,
-      'amount': amount,
-      if (token != null) 'payment_token': token,
-    };
-    await paymentAPI(id, body);
+    // TODO: Implement real backend endpoint: POST /booking/{id}/payment
+    // when payment gateway integration is complete
+    
+    // For now: just print to console and update state
+    if (kDebugMode) {
+      print('MOCK Payment Done: ID=$id, Method=$method, Amount=$amount, Token=$token');
+    }
+    
+    notifyListeners();
   }
 
   bool paymentProcess = false;
 
+  /// Mock payment API - does NOT call real backend
   Future<BaseModel<BookingPaymentResponse>> paymentAPI(int id, Map<String, dynamic> body) async {
+    // TODO: Integrate with real bookingPayment endpoint later
     try {
       paymentProcess = true;
       notifyListeners();
-      final response = await RestClient(RetroApi().dioData()).bookingPayment(id, body);
-      if (response.success == true) Fluttertoast.showToast(msg: response.msg!);
+      
+      // TODO: Uncomment when ready to connect to backend
+      // final dio = DioClient().create();
+      // final response = await RestClient(dio).bookingPayment(id, body);
+      
+      // For now: mock success
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      if (kDebugMode) {
+        print('MOCK bookingPayment API called: $body');
+      }
+      
       paymentProcess = false;
       notifyListeners();
-      return BaseModel()..data = response;
+      return BaseModel()..data = null;
     } catch (error) {
       paymentProcess = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
   }
 }

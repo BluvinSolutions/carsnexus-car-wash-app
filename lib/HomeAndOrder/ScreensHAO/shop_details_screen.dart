@@ -573,11 +573,10 @@
 //   }
 // }
 
+import 'package:voyzo/HomeAndOrder/ScreensHAO/shop_package_details_screen.dart';
 import 'package:voyzo/HomeAndOrder/model/shop_details_response.dart';
-import 'package:voyzo/HomeAndOrder/multiple_service_details_screen.dart';
 import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
-import 'package:voyzo/HomeAndOrder/shop_package_details_screen.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
@@ -590,6 +589,8 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import 'multiple_service_details_screen.dart';
 
 class ShopDetailsScreen extends StatefulWidget {
   final int id;
@@ -786,7 +787,7 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen>
               ),
               const HeightBox(8),
               Text(
-                "${shopServiceData.description ?? ''}",
+                shopServiceData.description ?? '',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
@@ -820,67 +821,6 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen>
                     ],
                   ),
                 ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeaderBackground(BuildContext context) {
-    // gradient header that matches brand
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [_electricIndigo, _deepViolet],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Amount.screenMargin),
-          child: Row(
-            children: [
-              // optional small logo placeholder
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Text(
-                    'V',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white.withOpacity(0.95),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 26,
-                    ),
-                  ),
-                ),
-              ),
-              const WidthBox(12),
-              Expanded(
-                child: Text(
-                  shopServicesProvider.shopDetails!.name ?? 'Shop Details',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withOpacity(0.2),
-                        offset: const Offset(0, 2),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),

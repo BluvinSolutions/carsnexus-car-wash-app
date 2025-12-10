@@ -4,10 +4,11 @@ import 'package:voyzo/HomeAndOrder/model/vehicle_brand_response.dart';
 import 'package:voyzo/HomeAndOrder/model/vehicle_model_response.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/base_model.dart';
-import 'package:voyzo/Network/retrofit.dart';
+import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:dio/dio.dart';
 
 class CarScreenProvider extends ChangeNotifier {
   //*   GET All vehicle
@@ -17,7 +18,7 @@ class CarScreenProvider extends ChangeNotifier {
   Future<BaseModel<VehicleResponse>> showVehicles() async {
     VehicleResponse response;
     try {
-      response = await RestClient(RetroApi().dioData()).getVehicles();
+      response = await RestClient(DioClient().create()).getVehicles();
       if (response.success == true) {
         vehicles.clear();
         if (response.data != null) {
@@ -29,7 +30,10 @@ class CarScreenProvider extends ChangeNotifier {
     } catch (error) {
       vehicalLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -43,7 +47,7 @@ class CarScreenProvider extends ChangeNotifier {
     VehicalBrandResponse response;
     try {
       selectedVehicalBrand = null;
-      response = await RestClient(RetroApi().dioData()).getVehicleBrands();
+      response = await RestClient(DioClient().create()).getVehicleBrands();
       if (response.success == true) {
         if (response.data != null) {
           vehicalBrands.clear();
@@ -55,7 +59,10 @@ class CarScreenProvider extends ChangeNotifier {
     } catch (error) {
       vehicalBrandsLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -69,7 +76,7 @@ class CarScreenProvider extends ChangeNotifier {
     VehicleModelsResponse response;
     try {
       selectedVehicalModel = null;
-      response = await RestClient(RetroApi().dioData()).getVehicleModel(id);
+      response = await RestClient(DioClient().create()).getVehicleModel(id);
       if (response.success == true) {
         if (response.data != null) {
           vehicalModels.clear();
@@ -81,7 +88,10 @@ class CarScreenProvider extends ChangeNotifier {
     } catch (error) {
       vehicalModelLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -95,7 +105,7 @@ class CarScreenProvider extends ChangeNotifier {
     try {
       addCarLoader = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).addVehicle(body);
+      response = await RestClient(DioClient().create()).addVehicle(body);
       if (response.success == true) {
         Fluttertoast.showToast(msg: "Car Added Successfully");
         vehicles.add(response.data!);
@@ -108,7 +118,10 @@ class CarScreenProvider extends ChangeNotifier {
     } catch (error) {
       addCarLoader = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }

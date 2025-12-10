@@ -1,5 +1,5 @@
+import 'package:voyzo/HomeAndOrder/ScreensHAO/service_details_screen.dart';
 import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
-import 'package:voyzo/HomeAndOrder/service_details_screen.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Profile/add_address_screen.dart';
 import 'package:voyzo/Theme/colors.dart';
@@ -71,7 +71,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       ),
       filled: true,
       fillColor: const Color(0xffCED5E0).withOpacity(0.3), // Soft gray background
-      border: OutlineInputBorder(
+      border: const OutlineInputBorder(
         borderRadius: AppBorderRadius.k12,
         borderSide: BorderSide.none,
       ),
@@ -79,9 +79,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         borderRadius: AppBorderRadius.k12,
         borderSide: BorderSide(color: const Color(0xffCED5E0).withOpacity(0.5), width: 1),
       ),
-      focusedBorder: OutlineInputBorder(
+      focusedBorder: const OutlineInputBorder(
         borderRadius: AppBorderRadius.k12,
-        borderSide: const BorderSide(color: AppColors.primary, width: 2), // Primary focus
+        borderSide: BorderSide(color: AppColors.primary, width: 2), // Primary focus
       ),
       contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
     );

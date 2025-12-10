@@ -17,6 +17,7 @@ import 'package:voyzo/HomeAndOrder/model/shop_list_response.dart';
 import 'package:voyzo/HomeAndOrder/model/vehical_response.dart';
 import 'package:voyzo/HomeAndOrder/model/vehicle_brand_response.dart';
 import 'package:voyzo/HomeAndOrder/model/vehicle_model_response.dart';
+
 import 'package:voyzo/Network/api_connection_test_response_model.dart';
 import 'package:voyzo/Network/apis.dart';
 import 'package:voyzo/Profile/models/booking_details_response.dart';
@@ -30,116 +31,278 @@ import 'package:voyzo/Profile/models/profile_response.dart';
 import 'package:voyzo/Profile/models/review_response.dart';
 import 'package:voyzo/Profile/models/update_password_response.dart';
 import 'package:voyzo/Profile/models/update_profile_response.dart';
+
 // ignore: depend_on_referenced_packages
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import 'package:voyzo/Support/models/ticket_list_response.dart';
+import 'package:voyzo/Support/models/ticket_detail_response.dart';
+
+import 'package:voyzo/Marketplace/models/delivery_options_response.dart';
+import 'package:voyzo/Marketplace/models/cart_response.dart';
+import 'package:voyzo/Marketplace/models/simple_response.dart';
+import 'package:voyzo/Marketplace/models/orders_response.dart';
+import 'package:voyzo/Marketplace/models/order_detail_response.dart';
+import 'package:voyzo/Marketplace/models/store_response.dart';
+import 'package:voyzo/Marketplace/models/wishlist_response.dart';
+
 part 'api_service.g.dart';
 
-@RestApi(baseUrl: ApiKeys.siteUrl)
+@RestApi(baseUrl: Api_Endpoints.siteUrl)
 abstract class RestClient {
-  factory RestClient(Dio dio, {String baseUrl}) = _RestClient;
+  factory RestClient(Dio dio, {String? baseUrl}) = _RestClient;
 
-  @POST(ApiKeys.login)
+  // =================== AUTH ===================
+
+  @POST(Api_Endpoints.login)
   Future<LoginResponse> login(@Body() Map<String, dynamic> body);
 
-  @POST(ApiKeys.register)
+  @POST(Api_Endpoints.register)
   Future<RegisterResponse> register(@Body() Map<String, dynamic> body);
 
-  @POST(ApiKeys.forgotPassword)
+  @POST(Api_Endpoints.forgotPassword)
   Future<ForgotPasswordResponse> getOTP(@Body() Map<String, dynamic> body);
 
-  @POST(ApiKeys.forgotOtpValidate)
+  @POST(Api_Endpoints.forgotOtpValidate)
   Future<ValidateOtpResponse> validateOtp(@Body() Map<String, dynamic> body);
 
-  @POST(ApiKeys.newPassword)
+  @POST(Api_Endpoints.newPassword)
   Future<NewPasswordResponse> newPassword(@Body() Map<String, dynamic> body);
 
-  @GET(ApiKeys.getBookings)
+  // =================== BOOKINGS / PROFILE ===================
+
+  @GET(Api_Endpoints.getBookings)
   Future<BookingResponse> getBookingList();
 
-  @GET(ApiKeys.getBookingDetails)
+  @GET(Api_Endpoints.getBookingDetails)
   Future<BookingDetailsResponse> getBookingDetails(@Path() int id);
 
-  @GET(ApiKeys.getProfile)
+  @GET(Api_Endpoints.getProfile)
   Future<ProfileResponse> getProfileSettings();
 
-  @GET(ApiKeys.getFaq)
+  @GET(Api_Endpoints.getFaq)
   Future<FaqResponse> getFaq();
 
-  @GET(ApiKeys.getPrivacy)
+  @GET(Api_Endpoints.getPrivacy)
   Future<PrivacyResponse> privacy();
 
-  @GET(ApiKeys.notification)
+  @GET(Api_Endpoints.notification)
   Future<NotificationResponse> getNotification();
 
-  @GET(ApiKeys.getShops)
+  /// Existing "simple" shop list (no location filtering)
+  @GET(Api_Endpoints.getShops)
   Future<ShopListResponse> getShopList();
 
-  @GET(ApiKeys.getShopDetails)
+  /// Location-aware shops with radius and optional category
+  @GET(Api_Endpoints.getShops)
+  Future<ShopListResponse> getShopsWithLocation(
+      @Query('lat') double latitude,
+      @Query('lon') double longitude,
+      @Query('radius') double radius,
+      @Query('cat_id') int? categoryId,
+      );
+
+  @GET(Api_Endpoints.getShopDetails)
   Future<ShopDetails> getShopDetails(@Path() int id);
 
-  @GET(ApiKeys.getShopNumbers)
+  @GET(Api_Endpoints.getShopNumbers)
   Future<ShopCountResponse> shopCounting();
 
-  @GET(ApiKeys.getHomeScreen)
+  @GET(Api_Endpoints.getHomeScreen)
   Future<HomeScreenResponse> getHomeScreen();
 
-  @GET(ApiKeys.getPackageDetails)
+  @GET(Api_Endpoints.getPackageDetails)
   Future<PackageDetailsResponse> getPackageDetails(@Path() int id);
 
-  @GET(ApiKeys.getServiceDetails)
+  @GET(Api_Endpoints.getServiceDetails)
   Future<CategoryResponse> getServiceDetails(@Path() int id);
 
-  @GET(ApiKeys.getVehical)
+  @GET(Api_Endpoints.getVehical)
   Future<VehicleResponse> getVehicles();
 
-  @GET(ApiKeys.getVehicalDetails)
+  @GET(Api_Endpoints.getVehicalDetails)
   Future<VehicalResponseData> getVehicleDetail(@Path() int id);
 
-  @POST(ApiKeys.addVehicle)
+  @POST(Api_Endpoints.addVehicle)
   Future<VehicalAddResponse> addVehicle(@Body() Map<String, dynamic> body);
 
-  @GET(ApiKeys.getVehicleBrands)
+  @GET(Api_Endpoints.getVehicleBrands)
   Future<VehicalBrandResponse> getVehicleBrands();
 
-  @GET(ApiKeys.getVehicalModels)
+  @GET(Api_Endpoints.getVehicalModels)
   Future<VehicleModelsResponse> getVehicleModel(@Path() int id);
 
-  @GET(ApiKeys.notificationKey)
+  @GET(Api_Endpoints.notificationKey)
   Future<NotificationKeysResponse> notificationKeys();
 
-  @GET(ApiKeys.getAddress)
+  @GET(Api_Endpoints.getAddress)
   Future<AddressListResponse> showAddressList();
 
-  @POST(ApiKeys.addAddress)
+  @POST(Api_Endpoints.addAddress)
   Future<AddAddressResponse> addAddress(@Body() Map<String, dynamic> body);
 
-  @POST(ApiKeys.getBookings)
+  @POST(Api_Endpoints.getBookings)
   Future<BookSlot> booking(@Body() Map<String, dynamic> body);
 
-  @GET(ApiKeys.paymentSettings)
+  @GET(Api_Endpoints.paymentSettings)
   Future<PaymentKeysResponse> getPaymentSettings();
 
-  @POST(ApiKeys.bookPayment)
+  @POST(Api_Endpoints.bookPayment)
   Future<BookingPaymentResponse> bookingPayment(
-      @Path() int id, @Body() Map<String, dynamic> body);
+      @Path() int id,
+      @Body() Map<String, dynamic> body,
+      );
 
-  @POST(ApiKeys.profileUpdate)
+  @POST(Api_Endpoints.profileUpdate)
   Future<UpdateProfileResponse> updateProfileDetails(
-      @Body() Map<String, dynamic> body);
+      @Body() Map<String, dynamic> body,
+      );
 
-  @POST(ApiKeys.profilePictureUpdate)
+  @POST(Api_Endpoints.profilePictureUpdate)
   Future<UpdateProfileResponse> updatePicture(
-      @Body() Map<String, dynamic> body);
+      @Body() Map<String, dynamic> body,
+      );
 
-  @POST(ApiKeys.updatePassword)
+  @POST(Api_Endpoints.updatePassword)
   Future<UpdatePasswordResponse> updatePassword(
-      @Body() Map<String, dynamic> body);
+      @Body() Map<String, dynamic> body,
+      );
 
-  @POST(ApiKeys.review)
+  @POST(Api_Endpoints.review)
   Future<ReviewResponse> sendReview(@Body() Map<String, dynamic> body);
 
-  @GET(ApiKeys.apiConnectionTest)
+  @GET(Api_Endpoints.apiConnectionTest)
   Future<ApiConnectionTestResponse> apiConnectionTest();
+
+  // ============================================================
+  // ===============      MARKETPLACE STORE     ==================
+  // ============================================================
+
+  @GET(Api_Endpoints.marketplaceStore)
+  Future<StoreResponse> getMarketplaceStore(
+      @Query('lat') double? lat,
+      @Query('lon') double? lon,
+      @Query('radius') int? radius,
+      @Query('search') String? search,
+      @Query('category_id') int? categoryId,
+      @Query('min_price') double? minPrice,
+      @Query('max_price') double? maxPrice,
+      );
+
+  @GET(Api_Endpoints.marketplaceStoreCategory)
+  Future<StoreResponse> getMarketplaceStoreByCategory(
+      @Path('id') int categoryId,
+      );
+
+  // ============================================================
+  // ===================      CART     ==========================
+  // ============================================================
+
+  @GET(Api_Endpoints.marketplaceCart)
+  Future<CartResponse> getMarketplaceCart();
+
+  @POST(Api_Endpoints.marketplaceCartAdd)
+  Future<SimpleResponse> marketplaceAddToCart(
+      @Body() Map<String, dynamic> body,
+      );
+
+  @POST(Api_Endpoints.marketplaceCartUpdate)
+  Future<SimpleResponse> marketplaceUpdateCart(
+      @Body() Map<String, dynamic> body,
+      );
+
+  // unified remove-cart endpoint
+  @POST(Api_Endpoints.marketplaceCartRemove)
+  Future<SimpleResponse> marketplaceRemoveCartItem(
+      @Body() Map<String, dynamic> body,
+      );
+
+  // ============================================================
+  // ===================  CHECKOUT  =============================
+  // ============================================================
+
+  @GET(Api_Endpoints.marketplaceCheckoutDeliveryMethod)
+  Future<DeliveryOptionsResponse> getMarketplaceDeliveryOptions(
+      @Query('address_id') int addressId,
+      );
+
+  @POST(Api_Endpoints.marketplaceCheckoutReview)
+  Future<SimpleResponse> marketplaceReviewOrder(
+      @Body() Map<String, dynamic> body,
+      );
+
+  @POST(Api_Endpoints.marketplaceCheckoutPlaceOrder)
+  Future<SimpleResponse> marketplacePlaceOrder(
+      @Body() Map<String, dynamic> body,
+      );
+
+  // ============================================================
+  // ===================  WISHLIST  =============================
+  // ============================================================
+
+  @POST(Api_Endpoints.marketplaceWishlistToggle)
+  Future<SimpleResponse> marketplaceToggleWishlist(
+      @Body() Map<String, dynamic> body,
+      );
+
+  @GET(Api_Endpoints.marketplaceWishlist)
+  Future<WishlistResponse> getMarketplaceWishlist();
+
+  // ============================================================
+  // ===================  ORDERS  ===============================
+  // ============================================================
+
+  /// Orders list (Laravel returns a paginator; `page` is optional here)
+  @GET(Api_Endpoints.marketplaceOrders)
+  Future<OrdersResponse> getMarketplaceOrders(
+      @Query('page') int page,
+      );
+
+  /// Single order details
+  @GET(Api_Endpoints.marketplaceOrderDetails)
+  Future<OrderDetailResponse> getMarketplaceOrderDetails(
+    @Path('id') int orderId,
+  );
+
+  /// Cancel order
+  @POST(Api_Endpoints.marketplaceOrderCancel)
+  Future<SimpleResponse> cancelMarketplaceOrder(
+    @Path('id') int orderId,
+    @Body() Map<String, dynamic> body,
+  );
+
+    // ============================================================
+    // ===================  SUPPORT / TICKETS  =====================
+    // ============================================================
+
+    /// List tickets by status:
+    /// 0 = Open, 1 = In Progress, 2 = Completed, 3 = Closed
+    @GET(Api_Endpoints.ticketsByStatus)
+    Future<TicketListResponse> getTicketsByStatus(
+        @Path('status') int status,
+        @Query('page') int page,
+    );
+
+    /// Single ticket details (uses numeric `id` from list)
+    @GET(Api_Endpoints.ticketDetails)
+    Future<TicketDetailResponse> getTicketDetails(
+        @Path('id') int id,
+    );
+
+    /// Create a new ticket (multipart because of attachments[])
+    @MultiPart()
+    @POST(Api_Endpoints.ticketCreate)
+    Future<SimpleResponse> createTicket(
+        @Part(name: 'name') String name,
+        @Part(name: 'email') String email,
+        @Part(name: 'phone_no') String phoneNo,
+        @Part(name: 'department_id') int departmentId,
+        @Part(name: 'related_service') int relatedServiceId,
+        @Part(name: 'priority') int priority,
+        @Part(name: 'subject') String subject,
+        @Part(name: 'message') String message,
+        @Part(name: 'booking_id') String? bookingId,
+        @Part(name: 'attachments[]') List<MultipartFile>? attachments,
+    );
 }

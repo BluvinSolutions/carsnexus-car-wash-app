@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:voyzo/Constants/keys_values.dart';
 import 'package:voyzo/Constants/preference_utility.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/base_model.dart';
-import 'package:voyzo/Network/retrofit.dart';
+import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:voyzo/Profile/models/booking_details_response.dart';
 import 'package:voyzo/Profile/models/booking_response.dart';
@@ -56,7 +57,8 @@ class ProfileProvider extends ChangeNotifier {
       currentList.clear();
       completeList.clear();
       cancelList.clear();
-      response = await RestClient(RetroApi().dioData()).getBookingList();
+      final dio = DioClient().create();
+      response = await RestClient(dio).getBookingList();
       if (response.success == true) {
         if (response.data != null) {
           pendingList.addAll(response.data!.wait!);
@@ -70,7 +72,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       bookingLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -80,7 +86,8 @@ class ProfileProvider extends ChangeNotifier {
     BookingDetailsResponse response;
     try {
       details = null;
-      response = await RestClient(RetroApi().dioData()).getBookingDetails(id);
+      final dio = DioClient().create();
+      response = await RestClient(dio).getBookingDetails(id);
       if (response.success == true) {
         if (response.data != null) {
           details = response.data!;
@@ -92,7 +99,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       bookingDetailsLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -103,7 +114,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       settingsLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).getProfileSettings();
+      final dio = DioClient().create();
+      response = await RestClient(dio).getProfileSettings();
       if (response.success == true) {
         if (response.data!.noti! == 1) {
           isNotification = true;
@@ -114,7 +126,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       settingsLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -125,7 +141,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       faqLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).getFaq();
+      final dio = DioClient().create();
+      response = await RestClient(dio).getFaq();
       if (response.success == true) {
         faqList.clear();
         if (response.data != null) {
@@ -137,7 +154,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       faqLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -148,7 +169,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       privacyLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).privacy();
+      final dio = DioClient().create();
+      response = await RestClient(dio).privacy();
       if (response.success == true) {
         if (response.data != null) {
           policy = response.data!;
@@ -159,7 +181,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       privacyLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -168,7 +194,8 @@ class ProfileProvider extends ChangeNotifier {
   Future<BaseModel<NotificationResponse>> getNotifications() async {
     NotificationResponse response;
     try {
-      response = await RestClient(RetroApi().dioData()).getNotification();
+      final dio = DioClient().create();
+      response = await RestClient(dio).getNotification();
       if (response.success == true) {
         if (response.data != null) {
           notification = response.data!;
@@ -179,7 +206,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       notificationLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -193,8 +224,9 @@ class ProfileProvider extends ChangeNotifier {
     try {
       updateProfile = true;
       notifyListeners();
+      final dio = DioClient().create();
       response =
-          await RestClient(RetroApi().dioData()).updateProfileDetails(body);
+          await RestClient(dio).updateProfileDetails(body);
       if (response.success == true) {
         if (response.data != null) {
           SharedPreferenceUtil.putString(
@@ -213,7 +245,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       updateProfile = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -226,7 +262,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       updateProfilePic = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).updatePicture(body);
+      final dio = DioClient().create();
+      response = await RestClient(dio).updatePicture(body);
       if (response.success == true) {
         if (response.data != null) {
           SharedPreferenceUtil.putString(
@@ -241,7 +278,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       updateProfilePic = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -342,7 +383,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       passwordLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).updatePassword(body);
+      final dio = DioClient().create();
+      response = await RestClient(dio).updatePassword(body);
       if (response.success == true) {
         if (response.data != null) {
           if (response.msg! != "null") {
@@ -355,7 +397,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       passwordLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }
@@ -367,7 +413,8 @@ class ProfileProvider extends ChangeNotifier {
     try {
       reviewLoader = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).sendReview(body);
+      final dio = DioClient().create();
+      response = await RestClient(dio).sendReview(body);
       if (response.success == true) {
         Fluttertoast.showToast(msg: 'Thanks For Review !');
         details!.isReviewed = true;
@@ -391,7 +438,11 @@ class ProfileProvider extends ChangeNotifier {
     } catch (error) {
       reviewLoader = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      } else {
+        return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+      }
     }
     return BaseModel()..data = response;
   }

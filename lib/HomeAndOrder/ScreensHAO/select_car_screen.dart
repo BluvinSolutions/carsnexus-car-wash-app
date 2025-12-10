@@ -1,5 +1,4 @@
-import 'package:voyzo/HomeAndOrder/add_car_screen.dart';
-import 'package:voyzo/HomeAndOrder/booking_details_screen.dart';
+import 'package:voyzo/HomeAndOrder/ScreensHAO/add_car_screen.dart';
 import 'package:voyzo/HomeAndOrder/provider/car_screen_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
@@ -14,7 +13,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart'; // Import Google Fonts
+import 'package:google_fonts/google_fonts.dart';
+
+import 'booking_details_screen.dart'; // Import Google Fonts
 
 class SelectCarScreen extends StatefulWidget {
   final Map<String, dynamic> service;
@@ -105,7 +106,7 @@ class _SelectCarScreenState extends State<SelectCarScreen> {
                     const Icon(
                       Icons.directions_car_filled_outlined,
                       size: 60,
-                      color: const Color(0xffCED5E0),
+                      color: Color(0xffCED5E0),
                     ),
                     const HeightBox(16),
                     Text(

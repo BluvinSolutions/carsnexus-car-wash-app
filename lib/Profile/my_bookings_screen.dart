@@ -2,7 +2,6 @@ import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Profile/providers/profile_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
-import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/booking_items.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/lang_const.dart';
@@ -100,7 +99,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
           appBar: AppBar(
             backgroundColor: AppColors.white,
             elevation: 1,
-            leading: const AppBarBack(),
             title: Text(
               getTranslated(context, LangConst.myBookings).toString(),
               // **Updated: Poppins font, Accent color, Bold**

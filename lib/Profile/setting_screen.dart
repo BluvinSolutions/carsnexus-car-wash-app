@@ -3,6 +3,8 @@ import 'package:voyzo/Constants/preference_utility.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Profile/edit_profile_screen.dart';
 import 'package:voyzo/Profile/providers/profile_provider.dart';
+import 'package:voyzo/Routes/routes.dart';
+import 'package:voyzo/Authentication/provider/auth_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
@@ -166,6 +168,84 @@ class _SettingScreenState extends State<SettingScreen> {
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.w600,
                         color: AppColors.bodyText,
+                      ),
+                ),
+              ),
+              const HeightBox(Amount.screenMargin),
+              // FIX: Add logout button in Settings screen
+              ListTile(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext dialogContext) => AlertDialog(
+                      title: const Text('Logout'),
+                      // FIX: Make logout dialog content text white for better visibility
+                      content: const Text(
+                        'Are you sure you want to logout?',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      actions: [
+                        // Cancel Button
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                        // Logout Button
+                        TextButton(
+                          onPressed: () async {
+                            // FIX: Pop the dialog first
+                            Navigator.of(dialogContext).pop();
+                            
+                            // FIX: Get AuthProvider and call logout method
+                            final authProvider = context.read<AuthProvider>();
+                            await authProvider.logout();
+                            
+                            // FIX: Navigate to login screen and remove all previous routes
+                            if (context.mounted) {
+                              Navigator.of(context).pushNamedAndRemoveUntil(
+                                Routes.login,
+                                (route) => false, // Remove ALL routes from stack
+                              );
+                            }
+                          },
+                          child: Text(
+                            'Logout',
+                            style: TextStyle(color: Colors.red.shade400),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppBorderRadius.k08,
+                  side: BorderSide(
+                    color: AppColors.stroke,
+                  ),
+                ),
+                leading: Icon(
+                  Icons.logout_outlined,
+                  size: 22,
+                  color: Colors.red.shade400,
+                ),
+                contentPadding: const EdgeInsets.only(
+                  left: Amount.screenMargin,
+                  right: Amount.screenMargin,
+                  top: 5,
+                  bottom: 5,
+                ),
+                visualDensity: const VisualDensity(vertical: -4, horizontal: 4),
+                minLeadingWidth: 0,
+                trailing: const Icon(
+                  Icons.arrow_forward_ios_sharp,
+                  size: 18,
+                  color: AppColors.stroke,
+                ),
+                title: Text(
+                  'Logout',
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Colors.red.shade400,
                       ),
                 ),
               ),

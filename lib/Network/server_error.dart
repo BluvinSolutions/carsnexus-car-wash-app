@@ -4,63 +4,96 @@ import 'package:fluttertoast/fluttertoast.dart';
 
 class ServerError implements Exception {
   int? _errorCode;
-  final String _errorMessage = "";
+  String? _errorMessage;
 
-  ServerError.withError({error}) {
+  ServerError.withError({required DioException error}) {
     _handleError(error);
   }
 
-  getErrorCode() {
-    return _errorCode;
-  }
+  int? getErrorCode() => _errorCode;
 
-  getErrorMessage() {
-    return _errorMessage;
-  }
+  String? getErrorMessage() => _errorMessage;
 
-  _handleError(DioException error) {
+  void _handleError(DioException error) {
+    String msg = 'An unexpected error occurred.';
+
+    if (kDebugMode) {
+      debugPrint('🔴 ServerError._handleError called');
+      debugPrint('Error type: ${error.type}');
+      debugPrint('Error message: ${error.message}');
+      debugPrint('Response available: ${error.response != null}');
+    }
+
     // If response is available, handle response-based errors
     if (error.response != null) {
-      final statusCode = error.response!.statusCode;
-      final errorMsg =
-          error.response!.data?['msg']?.toString() ?? "Unknown error";
+      _errorCode = error.response!.statusCode;
+      
+      // DEBUG: Log response details
+      if (kDebugMode) {
+        debugPrint('📡 Response status: $_errorCode');
+        debugPrint('📡 Response data type: ${error.response!.data.runtimeType}');
+        debugPrint('📡 Response data: ${error.response!.data}');
+      }
 
-      if (statusCode == 401) {
-        return Fluttertoast.showToast(msg: errorMsg);
-      } else if (error.type == DioExceptionType.badResponse) {
-        if (kDebugMode) print(errorMsg);
-        return Fluttertoast.showToast(msg: errorMsg);
-      } else if (error.type == DioExceptionType.unknown) {
-        if (kDebugMode) print(errorMsg);
-        return Fluttertoast.showToast(msg: errorMsg);
-      } else if (error.type == DioExceptionType.badCertificate) {
-        if (kDebugMode) print(errorMsg);
-        return Fluttertoast.showToast(msg: errorMsg);
+      // FIX: Extract server message with better handling
+      final serverMsg = _extractServerMessage(error.response!.data);
+      msg = serverMsg ?? msg;
+      _errorMessage = msg;
+
+      if (kDebugMode) {
+        debugPrint('📡 Final error message: $msg');
+      }
+
+      if (_errorCode == 401) {
+        Fluttertoast.showToast(msg: msg);
+        return;
+      }
+
+      if (error.type == DioExceptionType.badResponse ||
+          error.type == DioExceptionType.unknown ||
+          error.type == DioExceptionType.badCertificate) {
+        if (kDebugMode) print(msg);
+        Fluttertoast.showToast(msg: msg);
+        return;
       }
     }
 
     // Handle cases with no response or specific error types
     if (error.type == DioExceptionType.cancel) {
-      if (kDebugMode) print('Request was cancelled');
-      return Fluttertoast.showToast(msg: 'Request was cancelled');
+      msg = 'Request was cancelled.';
     } else if (error.type == DioExceptionType.connectionError) {
-      if (kDebugMode) {
-        print('Connection failed. Please check internet connection');
-      }
-      return Fluttertoast.showToast(
-          msg: 'Connection failed. Please check internet connection');
+      msg = 'Connection failed. Please check internet connection.';
     } else if (error.type == DioExceptionType.connectionTimeout) {
-      if (kDebugMode) print('Connection timeout');
-      return Fluttertoast.showToast(msg: 'Connection timeout');
+      msg = 'Connection timeout.';
     } else if (error.type == DioExceptionType.receiveTimeout) {
-      if (kDebugMode) print('Receive timeout in connection');
-      return Fluttertoast.showToast(msg: 'Receive timeout in connection');
+      msg = 'Receive timeout in connection.';
     } else if (error.type == DioExceptionType.sendTimeout) {
-      if (kDebugMode) print('Receive timeout in send request');
-      return Fluttertoast.showToast(msg: 'Receive timeout in send request');
+      msg = 'Receive timeout in send request.';
     }
 
-    // Default fallback error message if none matched
-    return Fluttertoast.showToast(msg: 'An unexpected error occurred.');
+    // Persist final message for BaseModel / UI use
+    _errorMessage = msg;
+
+    if (kDebugMode) print('🔴 Final ServerError message: $msg');
+    Fluttertoast.showToast(msg: msg);
+  }
+
+  // FIX: Helper method to safely extract server error message
+  String? _extractServerMessage(dynamic data) {
+    try {
+      if (data is Map) {
+        // Try different common message field names
+        return data['msg'] ??
+            data['message'] ??
+            data['error'] ??
+            data['error_message'];
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error extracting server message: $e');
+      }
+      return null;
+    }
   }
 }

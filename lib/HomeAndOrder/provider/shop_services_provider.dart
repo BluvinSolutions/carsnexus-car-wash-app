@@ -6,9 +6,10 @@ import 'package:voyzo/HomeAndOrder/model/shop_details_response.dart';
 import 'package:voyzo/HomeAndOrder/model/shop_list_response.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/base_model.dart';
-import 'package:voyzo/Network/retrofit.dart';
+import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 
 class ShopServicesProvider extends ChangeNotifier {
   List<Services> services = [];
@@ -17,6 +18,22 @@ class ShopServicesProvider extends ChangeNotifier {
   List<Services> searchServices = [];
   List<BestShops> searchBestShops = [];
 
+  // NEW: Static radius filter for location-based search
+  double _radiusKm = 5.0;
+  double get radiusKm => _radiusKm;
+  
+  // NEW: Snap to static radius options: 5km, 10km, 15km, 20km
+  final List<double> staticRadiusOptions = [5.0, 10.0, 15.0, 20.0];
+  
+  // NEW: Set radius and trigger shop refetch
+  void setRadius(double newRadius) {
+    if (staticRadiusOptions.contains(newRadius)) {
+      _radiusKm = newRadius;
+      notifyListeners();
+      // TODO: Call fetchNearbyShops() with updated radius
+    }
+  }
+
   //*   GET List Of All Shops
   bool loading = false;
   List<BestShops> shopList = [];
@@ -24,7 +41,7 @@ class ShopServicesProvider extends ChangeNotifier {
   Future<BaseModel<ShopListResponse>> getListOfShops() async {
     ShopListResponse response;
     try {
-      response = await RestClient(RetroApi().dioData()).getShopList();
+      response = await RestClient(DioClient().create()).getShopList();
       if (response.success == true) {
         shopList.clear();
         if (response.data != null) {
@@ -36,7 +53,10 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       loading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -68,7 +88,7 @@ class ShopServicesProvider extends ChangeNotifier {
     ShopDetails response;
     try {
       shopDetails = null;
-      response = await RestClient(RetroApi().dioData()).getShopDetails(id);
+      response = await RestClient(DioClient().create()).getShopDetails(id);
       if (response.success == true) {
         if (response.data != null) {
           shopDetails = response.data!;
@@ -79,7 +99,10 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       shopLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -92,7 +115,7 @@ class ShopServicesProvider extends ChangeNotifier {
     ShopCountResponse response;
     try {
       shopInfo = null;
-      response = await RestClient(RetroApi().dioData()).shopCounting();
+      response = await RestClient(DioClient().create()).shopCounting();
       if (response.success == true) {
         if (response.data != null) {
           shopInfo = response.data!;
@@ -103,7 +126,10 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       shopCountLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -114,7 +140,7 @@ class ShopServicesProvider extends ChangeNotifier {
   Future<BaseModel<HomeScreenResponse>> homeScreen() async {
     HomeScreenResponse response;
     try {
-      response = await RestClient(RetroApi().dioData()).getHomeScreen();
+      response = await RestClient(DioClient().create()).getHomeScreen();
       if (response.success == true) {
         if (response.data != null) {
           services.clear();
@@ -131,7 +157,10 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       homeScreenLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -143,7 +172,7 @@ class ShopServicesProvider extends ChangeNotifier {
   Future<BaseModel<CategoryResponse>> showService(int id) async {
     CategoryResponse response;
     try {
-      response = await RestClient(RetroApi().dioData()).getServiceDetails(id);
+      response = await RestClient(DioClient().create()).getServiceDetails(id);
       serviceShopList.clear();
       if (response.success == true) {
         if (response.data != null) {
@@ -155,7 +184,10 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       serviceDetailsLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -171,7 +203,7 @@ class ShopServicesProvider extends ChangeNotifier {
       if (kDebugMode) {
         print(body);
       }
-      response = await RestClient(RetroApi().dioData()).booking(body);
+      response = await RestClient(DioClient().create()).booking(body);
       if (response.success == true) {
         if (kDebugMode) {
           print('DONE');
@@ -182,7 +214,60 @@ class ShopServicesProvider extends ChangeNotifier {
     } catch (error) {
       bookingLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
+    }
+    return BaseModel()..data = response;
+  }
+
+  //* Marketplace: GET shops with filtering (search + radius)
+  Future<BaseModel<ShopListResponse>> getShopsForMarketplace({
+    String? searchQuery,
+    double? radiusKm,
+  }) async {
+    ShopListResponse response;
+    try {
+      loading = true;
+      notifyListeners();
+      
+      // Perform API call with optional parameters
+      response = await RestClient(DioClient().create()).getShopList();
+      
+      if (response.success == true) {
+        shopList.clear();
+        if (response.data != null) {
+          // Apply client-side filtering if search is provided
+          List<BestShops> filteredList = response.data!.toList();
+          
+          if (searchQuery != null && searchQuery.isNotEmpty) {
+            filteredList = filteredList
+                .where((shop) =>
+                    (shop.name?.toLowerCase().contains(searchQuery.toLowerCase()) ?? false) ||
+                    (shop.address?.toLowerCase().contains(searchQuery.toLowerCase()) ?? false))
+                .toList();
+          }
+          
+          // TODO: Apply radius filtering when distance data is available
+          // if (radiusKm != null) {
+          //   filteredList = filteredList
+          //       .where((shop) => (shop.distance ?? double.infinity) <= radiusKm)
+          //       .toList();
+          // }
+          
+          shopList.addAll(filteredList);
+        }
+      }
+      loading = false;
+      notifyListeners();
+    } catch (error) {
+      loading = false;
+      notifyListeners();
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }

@@ -8,4 +8,10 @@ class PrefKey {
   static const String country = "COUNTRY";
   static const String mobile = "MOBILE";
   static const String currentLanguageCode = "currentLanguageCode";
+  
+  // FIX: Keys for global primary location (used across location-based screens)
+  static const String currentLatitude = 'currentLatitude';
+  static const String currentLongitude = 'currentLongitude';
+  static const String currentLocationAddress = 'currentLocationAddress';
 }
+

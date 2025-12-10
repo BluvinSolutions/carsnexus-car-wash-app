@@ -107,7 +107,7 @@ import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/Widgets/shop_list_tile_widget.dart';
 import 'package:voyzo/lang_const.dart';
 
-import 'model/shop_with_distance.dart';
+import '../model/shop_with_distance.dart';
 
 class ShopListScreen extends StatefulWidget {
   final bool isBestShop;
@@ -449,8 +449,8 @@ class _LocationRadiusPicker extends StatefulWidget {
 }
 
 class _LocationRadiusPickerState extends State<_LocationRadiusPicker> {
-  late double _lat = widget.initialLat;
-  late double _lng = widget.initialLng;
+  late final double _lat = widget.initialLat;
+  late final double _lng = widget.initialLng;
   late double _radius = widget.initialRadius;
 
   @override

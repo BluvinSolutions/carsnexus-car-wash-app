@@ -229,6 +229,7 @@ import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/lang_const.dart';
 
+// INFO: Leaflet map (webview + OpenStreetMap tiles) configuration reused by add_new_address.dart
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 
@@ -248,6 +249,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   late final WebViewController _webCtrl;
   bool _mapReady = false;
+  bool _hasReceivedInitialJsMessage = false;
 
   double _lat = 22.5726; // Kolkata fallback
   double _lng = 88.3639;
@@ -259,7 +261,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     super.initState();
     _provider = Provider.of<HomeScreenProvider>(context, listen: false);
     _initWebView();
-    _getCurrentLocation();
+    // ❌ REMOVED: Auto-detect location on screen open
+    // _getCurrentLocation();
   }
 
   // ───── Initialise WebView ─────
@@ -285,18 +288,23 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         final data = jsonDecode(msg.message);
         final lat = double.parse(data['lat']);
         final lng = double.parse(data['lng']);
-        final isLive = data['live'] == true;
+        // Note: we still parse live flag but don't gate reverse-geocode on it anymore
 
-        // Always update lat/lng and show live coords
+        // Always update lat/lng
         setState(() {
           _lat = lat;
           _lng = lng;
         });
 
-        // Only reverse-geocode on final position (not during drag)
-        if (!isLive) {
-          await _reverseGeocode(lat, lng);
+        // Skip reverse-geocoding for the very first message (initial map position)
+        if (!_hasReceivedInitialJsMessage) {
+          _hasReceivedInitialJsMessage = true;
+          return; // Exit early, no reverse geocode for initial load
         }
+
+        // For all subsequent messages (drag / dragend / click),
+        // call reverseGeocode, which is already debounced.
+        await _reverseGeocode(lat, lng);
       },
     );
   }
@@ -473,10 +481,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     );
   }
 
-  // ───── Reverse Geocode (Debounced) – Only on Final Position ─────
+  // ───── Reverse Geocode (Debounced) ─────
   Future<void> _reverseGeocode(double lat, double lng) async {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 600), () async {
+    // Snappier 400ms debounce for "real-time" feel as marker moves
+    _debounceTimer = Timer(const Duration(milliseconds: 400), () async {
       final url =
           'https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lng';
       try {
@@ -520,21 +529,36 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(Amount.screenMargin),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Tap / drag the marker to set location',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const HeightBox(8),
+          Stack(
             children: [
-              const Text(
-                'Tap / drag the marker to set location',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const HeightBox(8),
               SizedBox(
                 height: 300,
                 child: WebViewWidget(controller: _webCtrl),
               ),
-              const HeightBox(20),
-
-              // Address Line (Live update during drag)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(),
+                  elevation: 2,
+                  child: IconButton(
+                    icon: const Icon(Icons.my_location),
+                    onPressed: _getCurrentLocation,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const HeightBox(20),              // Address Line (Live update during drag)
               TextFormField(
                 controller: _addressLineCtrl,
                 decoration: InputDecoration(

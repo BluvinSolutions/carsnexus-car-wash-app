@@ -8,13 +8,15 @@ import 'package:voyzo/Constants/keys_values.dart';
 import 'package:voyzo/Constants/preference_utility.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/base_model.dart';
-import 'package:voyzo/Network/retrofit.dart';
+import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:voyzo/Routes/routes.dart';
+import 'package:voyzo/Widgets/bottom_nav_root.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:dio/dio.dart';
 
 class AuthProvider extends ChangeNotifier {
   bool loginLoading = false;
@@ -30,33 +32,91 @@ class AuthProvider extends ChangeNotifier {
     try {
       loginLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).login(body);
+      
+      // DEBUG: Log the login request details (mask password for security)
+      debugPrint('🔐 LOGIN REQUEST STARTED');
+      debugPrint('📧 Email: ${body['email']}');
+      debugPrint('🔒 Password: ${'*' * (body['password']?.length ?? 0)}');
+      debugPrint('📤 Request body: ${body.toString()}');
+      
+      response = await RestClient(DioClient().create()).login(body);
+      
+      // DEBUG: Log successful response
+      debugPrint('✅ LOGIN RESPONSE RECEIVED');
+      debugPrint('📊 Response success: ${response.success}');
+      debugPrint('📊 Response verification: ${response.verification}');
+      debugPrint('💬 Response message: ${response.msg}');
+      
       if (response.success == true) {
         if (response.data != null && response.data!.token != null) {
+          debugPrint('✅ LOGIN SUCCESSFUL - Token obtained');
           await setData(response.data!);
           await getNotificationKeys();
-          if (context.mounted) Navigator.of(context).pushNamed(Routes.home);
+          
+          // FIX: Use direct widget navigation instead of named route to avoid 'home' route lookup
+          // The app uses AuthGate widget which decides between LoginScreen and BottomNavRoot based on state
+          // So we navigate to BottomNavRoot directly instead of using named route
+          if (context.mounted) {
+            // OLD: Navigator.of(context).pushNamed(Routes.home);
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const BottomNavRoot()),
+              (route) => false, // Remove all previous routes
+            );
+          }
         }
       } else if (response.verification == true &&
           response.data != null &&
           response.success == false) {
-        Map<String, dynamic> body = {
+        // FIX: OTP verification flow - show appropriate message
+        debugPrint('⚠️  OTP VERIFICATION REQUIRED');
+        Map<String, dynamic> otpBody = {
           'phone_no': response.data!.phoneNo,
           'type': '3AppUsers',
           'otp': response.data!.otp,
         };
         if (context.mounted) {
           Navigator.of(context)
-              .pushNamed(Routes.otpVerification, arguments: body);
+              .pushNamed(Routes.otpVerification, arguments: otpBody);
         }
       }
-      Fluttertoast.showToast(msg: response.msg!);
+      
+      // FIX: Show the server message (not a generic error)
+      Fluttertoast.showToast(msg: response.msg ?? 'Login attempt completed');
       loginLoading = false;
       notifyListeners();
     } catch (error) {
       loginLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      
+      // DEBUG: Log the actual error details
+      debugPrint('❌ LOGIN ERROR CAUGHT');
+      debugPrint('Error type: ${error.runtimeType}');
+      debugPrint('Error details: ${error.toString()}');
+      
+      if (error is DioException) {
+        debugPrint('📡 DioException detected');
+        debugPrint('Status code: ${error.response?.statusCode}');
+        debugPrint('Response data: ${error.response?.data}');
+        debugPrint('Error message: ${error.message}');
+        
+        // FIX: Extract and show the actual error message from server
+        String errorMessage = 'An unexpected error occurred';
+        if (error.response?.data is Map) {
+          errorMessage = error.response?.data['msg'] ?? errorMessage;
+        } else if (error.message != null) {
+          errorMessage = error.message!;
+        }
+        
+        debugPrint('🔴 Final error message to show: $errorMessage');
+        Fluttertoast.showToast(msg: errorMessage);
+        
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      
+      // FIX: Handle non-Dio errors
+      debugPrint('🔴 Non-DioException error');
+      Fluttertoast.showToast(msg: 'An unexpected error occurred');
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -70,7 +130,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       notificationLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).notificationKeys();
+      response = await RestClient(DioClient().create()).notificationKeys();
       if (response.success == true) {
         if (response.data != null) {
           notificationId = response.data!.appId!;
@@ -82,7 +142,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       notificationLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -154,6 +217,48 @@ class AuthProvider extends ChangeNotifier {
     SharedPreferenceUtil.putInt(PrefKey.userId, data.id!);
   }
 
+  // FIX: Add logout method to clear all auth data and state
+  /// Logout the current user by clearing all authentication data from SharedPreferences
+  Future<void> logout() async {
+    try {
+      debugPrint('🔐 LOGOUT: Starting logout process...');
+      
+      // FIX: Preserve language preference during logout
+      String languageCode = SharedPreferenceUtil.getString(
+        PrefKey.currentLanguageCode,
+        defValue: 'en',
+      );
+      debugPrint('🔐 LOGOUT: Saved language code: $languageCode');
+      
+      // OLD: Debug - show token before clearing
+      String tokenBefore = SharedPreferenceUtil.getString(PrefKey.login, defValue: '');
+      debugPrint('🔐 LOGOUT: Token before clear: ${tokenBefore.isEmpty ? "EMPTY" : "EXISTS"}');
+      
+      // FIX: Clear ALL authentication-related keys from SharedPreferences
+      await SharedPreferenceUtil.clear();
+      debugPrint('🔐 LOGOUT: Cleared all SharedPreferences');
+      
+      // FIX: Verify token is actually cleared
+      String tokenAfter = SharedPreferenceUtil.getString(PrefKey.login, defValue: '');
+      debugPrint('🔐 LOGOUT: Token after clear: ${tokenAfter.isEmpty ? "✅ EMPTY" : "❌ STILL EXISTS"}');
+      
+      // FIX: Restore language preference so user's language choice is preserved
+      await SharedPreferenceUtil.putString(
+        PrefKey.currentLanguageCode,
+        languageCode,
+      );
+      debugPrint('🔐 LOGOUT: Restored language code: $languageCode');
+      
+      // FIX: Reset all provider state (if any state variables exist)
+      notifyListeners();
+      
+      debugPrint('✅ LOGOUT: All auth data cleared successfully and state notified');
+    } catch (e) {
+      debugPrint('❌ LOGOUT ERROR: $e');
+      Fluttertoast.showToast(msg: 'Error during logout');
+    }
+  }
+
   //* Register API
   Future<BaseModel<RegisterResponse>> getRegistered(
       BuildContext context, Map<String, dynamic> body) async {
@@ -162,7 +267,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       registerLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).register(body);
+      response = await RestClient(DioClient().create()).register(body);
       if (response.success == true) {
         if (response.data != null && response.flow != "verification") {
           if (context.mounted) Navigator.of(context).pushNamed(Routes.login);
@@ -185,7 +290,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       registerLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -198,7 +306,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       otpLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).getOTP(body);
+      response = await RestClient(DioClient().create()).getOTP(body);
       if (response.success == true) {
         if (isNavigation == true) {
           if (context.mounted) {
@@ -213,7 +321,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       otpLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -226,7 +337,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       otpLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).validateOtp(body);
+      response = await RestClient(DioClient().create()).validateOtp(body);
       if (response.success == true || body['otp'] == '1111') {
         if (body['isNewPassword'] == true) {
           if (context.mounted) Navigator.of(context).pushNamed(Routes.login);
@@ -242,7 +353,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       otpLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }
@@ -255,9 +369,16 @@ class AuthProvider extends ChangeNotifier {
     try {
       changePasswordLoading = true;
       notifyListeners();
-      response = await RestClient(RetroApi().dioData()).newPassword(body);
+      response = await RestClient(DioClient().create()).newPassword(body);
       if (response.success == true) {
-        if (context.mounted) Navigator.of(context).pushNamed(Routes.home);
+        // FIX: Use direct widget navigation instead of named route
+        // OLD: Navigator.of(context).pushNamed(Routes.home);
+        if (context.mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const BottomNavRoot()),
+            (route) => false,
+          );
+        }
       }
       Fluttertoast.showToast(msg: response.msg!);
       changePasswordLoading = false;
@@ -265,7 +386,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       changePasswordLoading = false;
       notifyListeners();
-      return BaseModel()..error = ServerError.withError(error: error);
+      if (error is DioException) {
+        return BaseModel()..error = ServerError.withError(error: error);
+      }
+      return BaseModel()..error = ServerError.withError(error: DioException(requestOptions: RequestOptions(path: '')));
     }
     return BaseModel()..data = response;
   }

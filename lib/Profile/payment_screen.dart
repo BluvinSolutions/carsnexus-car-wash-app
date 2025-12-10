@@ -438,13 +438,14 @@ import 'package:voyzo/Profile/providers/payment_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/lang_const.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_paypal/flutter_paypal.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
 import 'package:provider/provider.dart';
+
+// REAL PAYMENT INTEGRATION WILL BE ADDED LATER
+// UI-ONLY IMPLEMENTATION FOR NOW
 
 class PaymentScreen extends StatefulWidget {
   final num amount;
@@ -516,59 +517,37 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: ElevatedButton(
                       onPressed: () async {
-                        // CASH: Update payment status and return true
+                        // TODO: Integrate real payment gateway later
+                        // For now: Mock payment behavior for UI testing
+                        
+                        // CASH: Show mock success
                         if (_selectedIndex == 0) {
                           await paymentProvider.paymentDone(widget.id, 1, "Cash", widget.amount.toDouble(), null);
-                          // paymentProvider.showSucessDialog(context, "CASH-${DateTime.now().millisecondsSinceEpoch}"); // <-- REMOVED
                           _finish(true);
                           return;
                         }
 
-                        // PAYPAL
+                        // PAYPAL: Mock success
                         if (_selectedIndex == 1 && paypalKeys) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => UsePaypal(
-                                sandboxMode: true,
-                                clientId: clientKey,
-                                secretKey: secretKey,
-                                returnURL: "https://samplesite.com/return",
-                                cancelURL: "https://samplesite.com/cancel",
-                                transactions: [
-                                  {
-                                    "amount": {"total": '${widget.amount}', "currency": paymentProvider.currency, "details": {"subtotal": '${widget.amount}', "shipping": '0', "shipping_discount": 0}},
-                                    "description": "Service Payment",
-                                    "item_list": {"items": [{"name": "Service", "quantity": 1, "price": '${widget.amount}', "currency": paymentProvider.currency}]}
-                                  }
-                                ],
-                                note: "Contact us for any questions.",
-                                onSuccess: (params) {
-                                  paymentProvider.paymentDone(widget.id, 1, "Paypal", widget.amount.toDouble(), params['token']);
-                                  // paymentProvider.showSucessDialog(context, params['token']); // <-- REMOVED
-                                  _finish(true);
-                                },
-                                onError: (error) => _finish(false),
-                                onCancel: (_) => _finish(false),
-                              ),
-                            ),
-                          );
+                          // TODO: Integrate real PayPal SDK when ready
+                          await paymentProvider.paymentDone(widget.id, 1, "Paypal", widget.amount.toDouble(), "MOCK-PAYPAL-TOKEN");
+                          _finish(true);
                           return;
                         }
 
-                        // STRIPE
+                        // STRIPE: Mock success
                         if (_selectedIndex == 2) {
+                          // TODO: Integrate real Stripe SDK when ready
                           final ok = await paymentProvider.stripePayment(widget.id, "${widget.amount}", paymentProvider.currency, context);
                           _finish(ok);
                           return;
                         }
 
-                        // RAZORPAY
+                        // RAZORPAY: Mock success
                         if (_selectedIndex == 3) {
+                          // TODO: Integrate real Razorpay SDK when ready
                           final ok = await paymentProvider.razorpayPayment(widget.id, widget.amount.toDouble(), paymentProvider.currency);
-                          // The success/failure is handled within PaymentProvider via callbacks, which calls _finish(true/false) using the navigatorKey context.
-                          // No need for a final _finish(ok) here as it's handled internally.
-                          if (ok == false) _finish(false); // In case of immediate error before opening the window
+                          if (ok == false) _finish(false);
                         }
                       },
                       style: ElevatedButton.styleFrom(padding: EdgeInsets.symmetric(vertical: 12, horizontal: MediaQuery.sizeOf(context).width * 0.27)),

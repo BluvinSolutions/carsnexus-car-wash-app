@@ -3,7 +3,10 @@ import 'package:voyzo/Authentication/login_screen.dart';
 import 'package:voyzo/Authentication/otp_verification_screen.dart';
 import 'package:voyzo/Authentication/set_new_password_screen.dart';
 import 'package:voyzo/Authentication/sign_up_screen.dart';
-import 'package:voyzo/HomeAndOrder/home_screen.dart';
+import 'package:voyzo/HomeAndOrder/ScreensHAO/home_screen.dart';
+import 'package:voyzo/HomeAndOrder/ScreensHAO/my_booking_screen.dart';
+import 'package:voyzo/HomeAndOrder/ScreensHAO/new_bookings.dart' as new_bookings;
+import 'package:voyzo/Marketplace/marketplace_screen.dart';
 import 'package:flutter/material.dart';
 
 class Routes {
@@ -13,6 +16,9 @@ class Routes {
   static const String forgot = '/forgot';
   static const String otpVerification = '/otpVerification';
   static const String newPassword = '/newPassword';
+  static const String myBookings = '/myBookings';
+  static const String marketplace = '/marketplace';
+  static const String newBookings = '/newBookings';
 }
 
 class CustomRouter {
@@ -56,6 +62,24 @@ class CustomRouter {
       case Routes.newPassword:
         return MaterialPageRoute(
           builder: (context) => const SetNewPasswordScreen(),
+        );
+
+      /// My Bookings Screen
+      case Routes.myBookings:
+        return MaterialPageRoute(
+          builder: (context) => const MyBookingScreen(),
+        );
+
+      /// Marketplace Screen
+      case Routes.marketplace:
+        return MaterialPageRoute(
+          builder: (context) => const MarketplaceScreen(),
+        );
+
+      /// New Bookings Screen
+      case Routes.newBookings:
+        return MaterialPageRoute(
+          builder: (context) => const new_bookings.NewBookingScreen(),
         );
     }
     return MaterialPageRoute(

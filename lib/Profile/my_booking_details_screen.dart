@@ -3,11 +3,8 @@ import 'package:voyzo/Profile/models/booking_response.dart';
 import 'package:voyzo/Profile/payment_screen.dart';
 import 'package:voyzo/Profile/providers/profile_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
-import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
-import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/lang_const.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -297,7 +294,9 @@ class _MyBookingDetailScreenState extends State<MyBookingDetailScreen> {
     final details = profileProvider.details!;
     if (widget.status == "Complete" ||
         widget.status == "pending" ||
-        widget.status == "cancel") return const SizedBox.shrink();
+        widget.status == "cancel") {
+      return const SizedBox.shrink();
+    }
 
     return details.paymentStatus == 0
         ? ElevatedButton(

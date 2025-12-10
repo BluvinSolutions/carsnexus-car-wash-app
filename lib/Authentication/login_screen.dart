@@ -126,13 +126,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 .toString(),
                             floatingLabelBehavior: FloatingLabelBehavior.auto,
                             // Removed filled: true and fillColor for a cleaner look
-                            border: OutlineInputBorder(
+                            border: const OutlineInputBorder(
                               borderRadius: AppBorderRadius.k12,
-                              borderSide: const BorderSide(color: AppColors.stroke),
+                              borderSide: BorderSide(color: AppColors.stroke),
                             ),
-                            focusedBorder: OutlineInputBorder(
+                            focusedBorder: const OutlineInputBorder(
                               borderRadius: AppBorderRadius.k12,
-                              borderSide: const BorderSide(color: AppColors.primary, width: 2), // Primary accent on focus
+                              borderSide: BorderSide(color: AppColors.primary, width: 2), // Primary accent on focus
                             ),
                           ),
                         ),
@@ -156,13 +156,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             getTranslated(context, LangConst.password)
                                 .toString(),
                             // Removed filled: true and fillColor
-                            border: OutlineInputBorder(
+                            border: const OutlineInputBorder(
                               borderRadius: AppBorderRadius.k12,
-                              borderSide: const BorderSide(color: AppColors.stroke),
+                              borderSide: BorderSide(color: AppColors.stroke),
                             ),
-                            focusedBorder: OutlineInputBorder(
+                            focusedBorder: const OutlineInputBorder(
                               borderRadius: AppBorderRadius.k12,
-                              borderSide: const BorderSide(color: AppColors.primary, width: 2), // Primary accent on focus
+                              borderSide: BorderSide(color: AppColors.primary, width: 2), // Primary accent on focus
                             ),
                             suffixIcon: InkWell(
                               onTap: () {

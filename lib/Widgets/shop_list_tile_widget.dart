@@ -193,12 +193,21 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voyzo/HomeAndOrder/model/home_screen_response.dart';
-import 'package:voyzo/HomeAndOrder/shop_details_screen.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:flutter/material.dart';
 
+import '../HomeAndOrder/ScreensHAO/shop_details_screen.dart';
+
+// INFO: Marketplace shop item uses BestShops model with fields:
+// name: String? - Display name of the shop
+// address: String? - Full shop address line (used as subtitle)
+// imageUri: String? - URL to shop image (cached network image)
+// avgRating: String? - Average rating as a string (e.g., "4.5")
+// latitude: double? - Shop latitude coordinate (for distance calculation)
+// longitude: double? - Shop longitude coordinate (for distance calculation)
+// distance: (optional) - Computed distance from current location
 class ShopListTileWidget extends StatelessWidget {
   final BestShops items;
   final String? trailingDistance; // NEW: For distance chip

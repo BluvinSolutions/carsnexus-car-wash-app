@@ -481,9 +481,9 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // Import PaymentScreen since it's used directly
-import 'package:voyzo/Profile/providers/payment_provider.dart';
 
-import '../Profile/payment_screen.dart'; // Assuming this import exists or is needed
+import '../../Profile/payment_screen.dart';
+
 
 class ServiceDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> details;
