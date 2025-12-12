@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:provider/provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
@@ -39,49 +40,81 @@ class _BottomNavRootState extends State<BottomNavRoot> {
   @override
   Widget build(BuildContext context) {
     // Try to use your theme colors if available
-    final Color primaryColor =
-    // if you have AppColors.primaryColor use that, else:
-    // AppColors.primaryColor;
-    Theme.of(context).primaryColor;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F6FA),
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        type: BottomNavigationBarType.fixed,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        selectedItemColor: primaryColor,
-        unselectedItemColor: Colors.grey,
-        showUnselectedLabels: true,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            label: 'Home',
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.78), // translucent “glass”
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.9),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.08),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: BottomNavigationBar(
+                  type: BottomNavigationBarType.fixed,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  selectedItemColor: const Color(0xFF006778), // keep app primary
+                  unselectedItemColor: Colors.grey.shade500,
+                  showUnselectedLabels: true,
+                  selectedFontSize: 11,
+                  unselectedFontSize: 11,
+                  iconSize: 24,
+
+                  // keep existing navigation logic
+                  currentIndex: _currentIndex,
+                  onTap: (index) {
+                    setState(() {
+                      _currentIndex = index;
+                    });
+                  },
+                  items: const [
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.home_outlined),
+                      label: "Home",
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.event_note_outlined),
+                      label: "Bookings",
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.storefront_outlined),
+                      label: "Marketplace",
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.support_agent_outlined),
+                      label: "Support",
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.person_outline),
+                      label: "Profile",
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            label: 'Bookings',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.storefront_outlined),
-            label: 'Marketplace',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.support_agent_outlined),
-            label: 'Support',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
       floatingActionButton: _currentIndex == 1
           ? FloatingActionButton(

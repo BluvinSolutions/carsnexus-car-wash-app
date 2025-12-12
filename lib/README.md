@@ -68,15 +68,27 @@ lib
 ├─ Marketplace
 │  ├─ marketplace_screen.dart
 │  ├─ models
+│  │  ├─ blocked_cart_item.dart
 │  │  ├─ cart_item.dart
+│  │  ├─ cart_response.dart
 │  │  ├─ category.dart
+│  │  ├─ delivery_options_response.dart
+│  │  ├─ orders_response.dart
+│  │  ├─ order_detail_response.dart
 │  │  ├─ order_model.dart
 │  │  ├─ product.dart
-│  │  └─ store_response.dart
+│  │  ├─ simple_response.dart
+│  │  ├─ store_response.dart
+│  │  ├─ wishlist_item.dart
+│  │  └─ wishlist_response.dart
 │  ├─ providers
 │  │  └─ marketplace_provider.dart
-│  ├─ services
-│  │  └─ marketplace_api.dart
+│  ├─ screens
+│  │  ├─ cart_screen.dart
+│  │  ├─ delivery_options_screen.dart
+│  │  ├─ orders_screen.dart
+│  │  ├─ order_details_screen.dart
+│  │  └─ review_order_screen.dart
 │  └─ wishlist_screen.dart
 ├─ Network
 │  ├─ apis.dart
@@ -121,10 +133,16 @@ lib
 ├─ Routes
 │  └─ routes.dart
 ├─ Support
+│  ├─ models
+│  │  ├─ ticket_detail_response.dart
+│  │  └─ ticket_list_response.dart
 │  ├─ providers
-│  │  └─ support_tickets_provider.dart
+│  │  ├─ support_tickets_provider.dart
+│  │  ├─ ticket_detail_response.dart
+│  │  └─ ticket_list_response.dart
 │  ├─ raise_new_ticket_screen.dart
 │  ├─ support_screen.dart
+│  ├─ ticket_detail_screen.dart
 │  ├─ view_all_tickets_screen.dart
 │  └─ widgets
 │     └─ ticket_card.dart
