@@ -29,6 +29,14 @@ lib/
 ├── Profile/               # User profile, bookings, address management
 │   ├── providers/         # profile_provider, payment_provider, address_provider
 │   └── models/            # Response models
+├── Marketplace/           # Additional services/products marketplace and wishlists
+│   ├── providers/         # marketplace_provider
+│   ├── models/            # Product, WishlistItem models
+│   └── screens/           # marketplace_screen, wishlist_screen
+├── Support/               # Customer support tickets system
+│   ├── providers/         # support_tickets_provider
+│   ├── models/            # TicketList, TicketDetail response models
+│   └── screens/           # Support screens, ticket management
 ├── Network/               # API layer (Retrofit, Dio, base models)
 ├── Constants/             # keys_values.dart (PrefKey, API endpoints), theme, colors
 ├── Localization/          # Multi-language support (EN/AR)
@@ -126,6 +134,8 @@ flutter run
 2. **Adding new screen**: Create in feature folder → create Provider if needed → add route in `CustomRouter` → import in providers (main.dart)
 3. **Handling async data loading**: Follow Provider pattern: set `loading=true` → fetch → set `loading=false` → `notifyListeners()` → wrap UI in `Consumer<ProviderName>`
 4. **Payment integration**: Extend `PaymentProvider` with new gateway logic
+5. **Marketplace features**: Manage products/wishlists via `MarketplaceProvider` and models in `Marketplace/models/`
+6. **Support tickets**: Extend `SupportTicketsProvider` for new ticket-related functionality
 
 ### Key Files to Reference When Extending Features
 - **API endpoints**: `lib/Network/apis.dart`
@@ -187,9 +197,11 @@ Consumer<HomeScreenProvider>(
 | Task | File/Pattern |
 |------|-------------|
 | User authentication flow | `Authentication/provider/auth_provider.dart` |
-| Shop filtering logic | `HomeAndOrder/shop_list_screen.dart` (ShopListScreen) |
-| Booking details | `Profile/providers/profile_provider.dart` |
-| Payment flows | `Profile/providers/payment_provider.dart` |
+| Shop filtering & listing | `HomeAndOrder/` (ShopListScreen, HomeScreenProvider) |
+| Booking details & history | `Profile/providers/profile_provider.dart` |
+| Payment flows & gateway keys | `Profile/providers/payment_provider.dart` |
+| Marketplace & wishlists | `Marketplace/providers/marketplace_provider.dart` |
+| Customer support tickets | `Support/providers/support_tickets_provider.dart` |
 | API endpoints | `lib/Network/apis.dart` |
 | Navigation structure | `lib/Routes/routes.dart` + `CustomRouter` |
 | UI constants/spacing | `lib/Theme/theme.dart`, `lib/Constants/` |

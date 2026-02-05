@@ -6,6 +6,8 @@ import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,7 +101,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: Text(getTranslated(context, LangConst.editProfile).toString()),
         ),
@@ -236,28 +238,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                       ),
                       const HeightBox(40),
-                      ElevatedButton(
-                        onPressed: () {
-                          if (_formKey.currentState!.validate()) {
-                            Map<String, dynamic> body = {
-                              'name': userNameController.text,
-                              'email': emailController.text,
-                              'phone_no': phoneNumberController.text,
-                            };
-                            profileProvider.updateProfileMethod(body);
-                          }
-                        },
-                        style: AppButtonStyle.filledMedium.copyWith(
-                          minimumSize: WidgetStatePropertyAll(
-                            Size(MediaQuery.of(context).size.width, 50),
-                          ),
-                        ),
-                        child: Text(
-                          getTranslated(context, LangConst.save).toString(),
-                          style:
-                              Theme.of(context).textTheme.labelLarge!.copyWith(
-                                    color: AppColors.white,
-                                  ),
+                      SizedBox(
+                        width: MediaQuery.of(context).size.width,
+                        height: 50,
+                        child: GradientButton(
+                          text: getTranslated(context, LangConst.save).toString(),
+                          onTap: () {
+                            if (_formKey.currentState!.validate()) {
+                              Map<String, dynamic> body = {
+                                'name': userNameController.text,
+                                'email': emailController.text,
+                                'phone_no': phoneNumberController.text,
+                              };
+                              profileProvider.updateProfileMethod(body);
+                            }
+                          },
+                          padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
                         ),
                       ),
                     ],
@@ -384,36 +380,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                       ),
                       const HeightBox(40),
-                      ElevatedButton(
-                        onPressed: currentPasswordController.text.isEmpty &&
-                                newPasswordController.text.isEmpty &&
-                                confirmPasswordController.text.isEmpty
-                            ? null
-                            : () {
-                                if (_formKeyChangePassword.currentState!
-                                    .validate()) {
-                                  Map<String, dynamic> body = {
-                                    'old_password':
-                                        currentPasswordController.text,
-                                    'password': newPasswordController.text,
-                                    'password_confirmation':
-                                        confirmPasswordController.text,
-                                  };
-                                  profileProvider.changePassword(body);
-                                }
-                              },
-                        style: AppButtonStyle.filledMedium.copyWith(
-                          minimumSize: WidgetStatePropertyAll(
-                            Size(MediaQuery.of(context).size.width, 50),
-                          ),
-                        ),
-                        child: Text(
-                          getTranslated(context, LangConst.changePassword)
+                      SizedBox(
+                        width: MediaQuery.of(context).size.width,
+                        height: 50,
+                        child: GradientButton(
+                          text: getTranslated(context, LangConst.changePassword)
                               .toString(),
-                          style:
-                              Theme.of(context).textTheme.labelLarge!.copyWith(
-                                    color: AppColors.white,
-                                  ),
+                          onTap: currentPasswordController.text.isEmpty &&
+                                  newPasswordController.text.isEmpty &&
+                                  confirmPasswordController.text.isEmpty
+                              ? () {}
+                              : () {
+                                  if (_formKeyChangePassword.currentState!
+                                      .validate()) {
+                                    Map<String, dynamic> body = {
+                                      'old_password':
+                                          currentPasswordController.text,
+                                      'password': newPasswordController.text,
+                                      'password_confirmation':
+                                          confirmPasswordController.text,
+                                    };
+                                    profileProvider.changePassword(body);
+                                  }
+                                },
+                          padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
                         ),
                       ),
                     ],

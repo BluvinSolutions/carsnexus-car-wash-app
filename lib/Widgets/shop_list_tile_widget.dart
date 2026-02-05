@@ -231,28 +231,40 @@ class ShopListTileWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image
+          // Image (prefer imageUri, fallback to image). Show placeholder if empty.
           ClipRRect(
             borderRadius: AppBorderRadius.k08,
-            child: CachedNetworkImage(
-              imageUrl: items.imageUri ?? '',
-              width: 60,
-              height: 60,
-              fit: BoxFit.cover,
-              progressIndicatorBuilder: (_, __, progress) => SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  value: progress.progress,
-                  color: AppColors.primary,
-                ),
-              ),
-              errorWidget: (_, __, ___) => const Icon(
-                Icons.error,
-                color: AppColors.subText,
-              ),
-            ),
+            child: Builder(builder: (_) {
+              final imageUrl = items.imageUri ?? items.image ?? '';
+              return imageUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      width: 60,
+                      height: 60,
+                      memCacheWidth: 120,
+                      memCacheHeight: 120,
+                      fit: BoxFit.cover,
+                      progressIndicatorBuilder: (_, __, progress) => SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: progress.progress,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      errorWidget: (_, __, ___) => const Icon(
+                        Icons.error,
+                        color: AppColors.subText,
+                      ),
+                    )
+                  : Container(
+                      width: 60,
+                      height: 60,
+                      color: Colors.grey.shade200,
+                      child: const Icon(Icons.image_not_supported),
+                    );
+            }),
           ),
 
           const WidthBox(15),

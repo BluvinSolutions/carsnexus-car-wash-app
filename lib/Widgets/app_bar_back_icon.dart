@@ -3,7 +3,16 @@ import 'package:voyzo/Theme/theme.dart';
 import 'package:flutter/material.dart';
 
 class AppBarBack extends StatelessWidget {
-  const AppBarBack({super.key});
+  final Color iconColor;
+  final Color borderColor;
+  final Color backgroundColor;
+
+  const AppBarBack({
+    super.key,
+    this.iconColor = AppColors.white,      // 👈 default (keeps old behavior)
+    this.borderColor = AppColors.stroke,   // 👈 default
+    this.backgroundColor = Colors.transparent,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +34,16 @@ class AppBarBack extends StatelessWidget {
           end: 5,
         ),
         decoration: BoxDecoration(
+          color: backgroundColor,
           borderRadius: AppBorderRadius.k10,
           border: Border.all(
-            color: AppColors.stroke,
+            color: borderColor,
           ),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.arrow_back_ios,
           size: 20,
-          color: AppColors.icon,
+          color: iconColor,
         ),
       ),
     );

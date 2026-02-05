@@ -1,5 +1,5 @@
 buildscript {
-    ext.kotlin_version = '2.1.21'
+    ext.kotlin_version = '2.1.10'
     repositories {
         google()
         mavenCentral()
@@ -8,6 +8,12 @@ buildscript {
     dependencies {
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
+    subprojects { subproject ->
+        if (subproject.name == "fluttertoast") {
+            subproject.extensions.findByName("android")?.compileSdkVersion = 36
+        }
+    }
+
 }
 
 allprojects {

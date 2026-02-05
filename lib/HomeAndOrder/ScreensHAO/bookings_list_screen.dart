@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:voyzo/Bookings/providers/bookings_history_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
-import 'package:voyzo/Theme/theme.dart';
+import 'package:voyzo/Widgets/booking_items.dart';
+import 'package:voyzo/Widgets/shimmers/booking_item_shimmer.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class BookingsListScreen extends StatelessWidget {
   final String status; // e.g. "Pending", "Current", etc.
@@ -10,83 +14,78 @@ class BookingsListScreen extends StatelessWidget {
     required this.status,
   });
 
+  /// Get the appropriate list from provider based on status
+  List<dynamic> _getBookingListByStatus(BookingHistoryProvider provider) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return provider.pendingList;
+      case 'current':
+        return provider.currentList;
+      case 'completed':
+      case 'complete':
+        return provider.completeList;
+      case 'cancelled':
+      case 'cancel':
+        return provider.cancelList;
+      default:
+        return [];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // TODO: replace this with real data from provider
-    final dummyBookings = List.generate(
-      5,
-          (index) => {
-        'id': '#BK${index + 1001}',
-        'service': 'Car Wash',
-        'shop': 'Shop ${index + 1}',
-        'date': '2025-12-10',
-        'time': '10:${index}0 AM',
-        'status': status,
-      },
-    );
+    return Consumer<BookingHistoryProvider>(
+      builder: (context, provider, child) {
+        final bookingList = _getBookingListByStatus(provider);
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: dummyBookings.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final booking = dummyBookings[index];
-        return Card(
-          elevation: 1,
-          shape: const RoundedRectangleBorder(
-            borderRadius: AppBorderRadius.k12, // from theme.dart
-          ),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            title: Text(
-              booking['service'] as String,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(
-                  booking['shop'] as String,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${booking['date']} • ${booking['time']}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.subText,
+        // Show shimmer loading state
+        if (provider.bookingLoading) {
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: 6,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => const BookingItemShimmer(),
+          );
+        }
+
+        // Show empty state if list is empty
+        if (bookingList.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.event_note_rounded,
+                    size: 60,
+                    color: Color(0xffCED5E0),
                   ),
-                ),
-              ],
-            ),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                booking['status'] as String,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No ${status.toLowerCase()} bookings yet',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      color: AppColors.subText,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
               ),
             ),
-            onTap: () {
-              // TODO: navigate to real BookingDetailsScreen with data
-              // Navigator.push(context, MaterialPageRoute(
-              //   builder: (_) => BookingDetailsScreen(...),
-              // ));
-            },
+          );
+        }
+
+        // Show actual booking items
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: bookingList.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, index) => BookingItems(
+            status: status,
+            data: bookingList[index],
           ),
         );
       },
     );
-  }
-}
+  }}

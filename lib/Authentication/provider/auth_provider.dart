@@ -234,10 +234,16 @@ class AuthProvider extends ChangeNotifier {
       String tokenBefore = SharedPreferenceUtil.getString(PrefKey.login, defValue: '');
       debugPrint('🔐 LOGOUT: Token before clear: ${tokenBefore.isEmpty ? "EMPTY" : "EXISTS"}');
       
-      // FIX: Clear ALL authentication-related keys from SharedPreferences
-      await SharedPreferenceUtil.clear();
-      debugPrint('🔐 LOGOUT: Cleared all SharedPreferences');
-      
+      // FIX: Clear only authentication-related keys; preserve onboarding, language and other global prefs
+      await SharedPreferenceUtil.remove(PrefKey.login, '');
+      await SharedPreferenceUtil.remove(PrefKey.isLoggedIn, '');
+      await SharedPreferenceUtil.remove(PrefKey.fullName, '');
+      await SharedPreferenceUtil.remove(PrefKey.mobile, '');
+      await SharedPreferenceUtil.remove(PrefKey.email, '');
+      await SharedPreferenceUtil.remove(PrefKey.profileImage, '');
+      await SharedPreferenceUtil.remove(PrefKey.userId, '');
+      debugPrint('🔐 LOGOUT: Cleared auth-related SharedPreferences (preserved onboarding flags)');
+
       // FIX: Verify token is actually cleared
       String tokenAfter = SharedPreferenceUtil.getString(PrefKey.login, defValue: '');
       debugPrint('🔐 LOGOUT: Token after clear: ${tokenAfter.isEmpty ? "✅ EMPTY" : "❌ STILL EXISTS"}');

@@ -9,6 +9,7 @@ import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:voyzo/main.dart';
 import 'package:flutter/cupertino.dart';
@@ -49,7 +50,7 @@ class _SettingScreenState extends State<SettingScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: const Text("Settings"),
         ),

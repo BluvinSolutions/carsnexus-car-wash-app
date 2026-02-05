@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:voyzo/Network/api_service.dart';
@@ -10,6 +13,7 @@ import '../models/wishlist_item.dart';
 import '../models/order_detail_response.dart';
 import '../models/simple_response.dart';
 import '../models/blocked_cart_item.dart';
+import '../models/product_detail.dart';
 
 // Helper functions for safe JSON parsing
 int? _toIntOrNull(dynamic value) {
@@ -83,9 +87,25 @@ class MarketplaceProvider extends ChangeNotifier {
 
       isLoading = false;
       notifyListeners();
-    } catch (e) {
+    }
+    catch (e) {
       isLoading = false;
-      error = e.toString();
+      if (e is DioException) {
+        if (e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            e.error is SocketException) {
+          error = "Network unreachable. Check your connection.";
+        } else if (e.type == DioExceptionType.badResponse) {
+          error = "Server error. Please try again later.";
+        } else {
+          error = "Unexpected error. Try again.";
+        }
+      } else if (e is SocketException) {
+        error = "No internet connection.";
+      } else {
+        error = "Something went wrong. Try again.";
+      }
       notifyListeners();
     }
   }
@@ -125,29 +145,57 @@ class MarketplaceProvider extends ChangeNotifier {
   // =====================================================
 
   Future<void> toggleWishlist(Product product) async {
+    // Determine current state BEFORE optimistic update
+    final wasWishlisted = wishlistProductIds.contains(product.id);
+
     try {
+      // ========== OPTIMISTIC UI UPDATE ==========
+      // Apply state change immediately for instant feedback
+      if (wasWishlisted) {
+        wishlistProductIds.remove(product.id);
+        wishlistItems.removeWhere((w) => w.product.id == product.id);
+      } else {
+        wishlistProductIds.add(product.id);
+        wishlistItems.add(
+          WishlistItem(
+            id: 0,
+            product: product,
+          ),
+        );
+      }
+      notifyListeners(); // UI updates instantly
+
+      // ========== BACKGROUND API CALL ==========
+      // Call API async; don't await result for instant response
       final resp = await _api.marketplaceToggleWishlist({
         'product_id': product.id,
       });
 
-      if (resp.status == 'success') {
-        // Toggle locally
-        if (wishlistProductIds.contains(product.id)) {
-          wishlistProductIds.remove(product.id);
-          wishlistItems.removeWhere((w) => w.product.id == product.id);
-        } else {
-          wishlistProductIds.add(product.id);
-          wishlistItems.add(
-            WishlistItem(
-              id: 0,
-              product: product,
-            ),
-          );
-        }
-        notifyListeners();
+      // Verify success; on failure, revert will happen in catch
+      if (resp.status != 'success') {
+        throw Exception('API returned non-success status');
       }
     } catch (e) {
+      // ========== ERROR REVERT ==========
+      // If API fails, revert the optimistic change
       if (kDebugMode) print('Toggle wishlist error: $e');
+
+      if (wasWishlisted) {
+        // Was wishlisted before, revert by adding back
+        wishlistProductIds.add(product.id);
+        wishlistItems.add(
+          WishlistItem(
+            id: 0,
+            product: product,
+          ),
+        );
+      } else {
+        // Was not wishlisted before, revert by removing
+        wishlistProductIds.remove(product.id);
+        wishlistItems.removeWhere((w) => w.product.id == product.id);
+      }
+      notifyListeners(); // Notify UI to revert display
+      rethrow; // Propagate error to caller for snackbar handling
     }
   }
 
@@ -197,6 +245,11 @@ class MarketplaceProvider extends ChangeNotifier {
     try {
       final resp = await _api.getMarketplaceCart();
       deliverySubtotal = resp.subtotal;
+      
+      // Compute cartCount from items qty sum
+      cartCount = resp.items.fold<int>(0, (sum, item) => sum + item.qty);
+      notifyListeners();
+      
       return resp.items;
     } catch (e) {
       if (kDebugMode) print('Fetch cart error: $e');
@@ -229,16 +282,25 @@ class MarketplaceProvider extends ChangeNotifier {
 
   Future<void> removeCartItem(int cartItemId) async {
     try {
+      // Find index instead of using firstWhere
+      final index = deliveryItems.indexWhere((i) => i.id == cartItemId);
+
+      // If found, get qty, otherwise default to 1
+      final qtyToDecrement = index != -1 ? deliveryItems[index].qty : 1;
+
       final resp = await _api.marketplaceRemoveCartItem({
         'item_id': cartItemId,
       });
 
       if (resp.status == 'success') {
-        if (cartCount > 0) {
-          cartCount -= 1;
+        cartCount = (cartCount - qtyToDecrement).clamp(0, double.infinity).toInt();
+
+        if (index != -1) {
+          deliveryItems.removeAt(index);
         }
-        deliveryItems.removeWhere((i) => i.id == cartItemId);
+
         blockedItems.removeWhere((b) => b.cartItemId == cartItemId);
+
         notifyListeners();
       }
     } catch (e) {
@@ -246,6 +308,7 @@ class MarketplaceProvider extends ChangeNotifier {
       rethrow;
     }
   }
+
 
   // =====================================================
   //                   UPDATE CART ITEM QTY
@@ -309,6 +372,45 @@ class MarketplaceProvider extends ChangeNotifier {
     return resp.order;
   }
 
+  /// Fetch single product detail from API
+  Future<ProductDetail?> fetchProductDetails(int id) async {
+    try {
+      final resp = await _api.getMarketplaceProduct(id);
+
+      final root = resp.data;
+      final data = root['data'];
+
+      if (data == null || data['product'] == null) {
+        if (kDebugMode) print("Product detail missing product field");
+        return null;
+      }
+
+      final productJson = Map<String, dynamic>.from(data['product']);
+
+      // Inject extra fields needed by ProductDetail model
+      productJson['gallery'] = data['gallery'];
+      productJson['in_wishlist'] = data['inWishlist'];
+      productJson['cart_qty'] = data['inCartQty'];
+
+      if (data['shipping'] != null) {
+        productJson['shipping_info'] =
+        "Delivery in ${data['shipping']['delivery_time_days']} days";
+      }
+
+      if (data['refund_policy'] != null) {
+        productJson['refund_policy'] =
+        data['refund_policy']['note'];
+      }
+
+      return ProductDetail.fromJson(productJson);
+    } catch (e) {
+      if (kDebugMode) print("Product detail fetch error: $e");
+      return null;
+    }
+  }
+
+
+
   Future<SimpleResponse?> cancelOrder(int orderId, {String? message}) async {
     try {
       final resp = await _api.cancelMarketplaceOrder(orderId, {
@@ -320,6 +422,52 @@ class MarketplaceProvider extends ChangeNotifier {
         print('Cancel order error: $e');
       }
       return null;
+    }
+  }
+
+  // =====================================================
+  //                 REFRESH TRIGGERS
+  // =====================================================
+
+  /// Refresh marketplace listings without blocking UI loader
+  Future<void> refreshStore() async {
+    await loadStore(showLoader: false);
+  }
+
+  /// Refresh wishlist items and ids
+  Future<void> refreshWishlist() async {
+    await loadWishlist();
+  }
+
+  /// Refresh cart items + subtotal + cartCount
+  Future<void> refreshCart() async {
+    try {
+      final items = await fetchCart();
+
+      // Handle qty changes and removed items
+      for (final newItem in items) {
+        final existingIndex = deliveryItems.indexWhere((i) => i.id == newItem.id);
+        
+        if (existingIndex != -1) {
+          final existing = deliveryItems[existingIndex];
+          if (existing.qty != newItem.qty) {
+            // Qty changed server-side - update locally
+            deliveryItems[existingIndex] = newItem;
+          }
+        }
+      }
+
+      // Remove items that disappeared from server
+      deliveryItems.removeWhere(
+        (old) => !items.any((srv) => srv.id == old.id),
+      );
+
+      // Sync deliveryItems with server response
+      deliveryItems = items;
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) print('Refresh cart error: $e');
+      rethrow;
     }
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:voyzo/Theme/colors.dart';
-import 'package:voyzo/Widgets/app_bar_back_icon.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 import 'providers/support_tickets_provider.dart';
 import 'widgets/ticket_card.dart';
@@ -70,49 +70,46 @@ class _ViewAllTicketsScreenState extends State<ViewAllTicketsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Support Tickets'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        leading: const AppBarBack(),
+      appBar: GradientAppBar(
+        centerTitle: false,
+        leading: const BackButton(color: Colors.white),
+        title: const Text(
+          'My Support Tickets',
+          style: TextStyle(
+            color: Colors.white,
+          ),
+        ),
+        bottom: TabBar(
+          controller: _tabController,
+          dividerColor: Colors.transparent,
+          tabAlignment: TabAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          isScrollable: true,
+          indicatorPadding: EdgeInsets.zero,
+          indicator: const UnderlineTabIndicator(
+            borderSide: BorderSide(color: Colors.white, width: 3.0),
+            insets: EdgeInsets.symmetric(horizontal: 0.0),
+          ),
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          labelStyle: GoogleFonts.poppins(
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
+          unselectedLabelStyle: GoogleFonts.poppins(
+            fontWeight: FontWeight.w500,
+            fontSize: 15,
+          ),
+          tabs: const [
+            Tab(text: 'Open'),
+            Tab(text: 'In Progress'),
+            Tab(text: 'Completed'),
+            Tab(text: 'Closed'),
+          ],
+        ),
       ),
       body: Column(
         children: [
-          // Tab Bar
-          Container(
-            color: AppColors.white,
-            child: TabBar(
-              controller: _tabController,
-              dividerColor: Colors.transparent,
-              tabAlignment: TabAlignment.start,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              isScrollable: true,
-              indicatorPadding: EdgeInsets.zero,
-              indicator: const UnderlineTabIndicator(
-                borderSide:
-                BorderSide(color: AppColors.primary, width: 3.0),
-                insets: EdgeInsets.symmetric(horizontal: 0.0),
-              ),
-              labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.subText,
-              labelStyle: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
-              unselectedLabelStyle: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500,
-                fontSize: 15,
-              ),
-              tabs: const [
-                Tab(text: 'Open'),
-                Tab(text: 'In Progress'),
-                Tab(text: 'Completed'),
-                Tab(text: 'Closed'),
-              ],
-            ),
-          ),
           // Tab Views
           Expanded(
             child: TabBarView(

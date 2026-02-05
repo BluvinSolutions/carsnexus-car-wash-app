@@ -2,6 +2,7 @@ import 'package:voyzo/Profile/providers/profile_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
@@ -39,7 +40,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: const Text("Privacy Policy"),
         ),

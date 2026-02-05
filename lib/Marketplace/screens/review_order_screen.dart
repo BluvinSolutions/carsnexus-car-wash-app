@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 
 import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
 import 'package:voyzo/Marketplace/models/cart_item.dart';
-import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Profile/payment_screen.dart';
+import 'package:voyzo/Theme/colors.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 class ReviewOrderScreen extends StatefulWidget {
   final int addressId;
@@ -36,19 +37,17 @@ class _ReviewOrderScreenState extends State<ReviewOrderScreen> {
     final vm = Provider.of<MarketplaceProvider>(context, listen: false);
     try {
       final items = await vm.fetchCart();
-      if (mounted) {
-        setState(() {
-          _items = items;
-          _loading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _items = [];
-          _loading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _items = [];
+        _loading = false;
+      });
     }
   }
 
@@ -56,42 +55,40 @@ class _ReviewOrderScreenState extends State<ReviewOrderScreen> {
   Widget build(BuildContext context) {
     final subtotal = widget.subtotal;
 
-    // Compute totals
     final double actualPrice = _items.fold(0.0, (sum, item) {
-      final base = item.product.finalPrice;
-      return sum + (base * item.qty);
+      return sum + (item.product.finalPrice * item.qty);
     });
-    final double discount = (actualPrice - subtotal).clamp(0.0, double.infinity);
+
+    final double discount =
+    (actualPrice - subtotal).clamp(0.0, double.infinity);
+
     const double deliveryCharge = 0.0;
     final double total = subtotal + deliveryCharge;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review Your Order'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
+      appBar: const GradientAppBar(
+        title: Text('Review Your Order'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildItemsCard(),
-                    const SizedBox(height: 16),
-                    _buildPriceBreakdownCard(
-                      actualPrice: actualPrice,
-                      discount: discount,
-                      deliveryCharge: deliveryCharge,
-                      total: total,
-                    ),
-                  ],
-                ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildItemsCard(),
+              const SizedBox(height: 16),
+              _buildPriceBreakdownCard(
+                actualPrice: actualPrice,
+                discount: discount,
+                deliveryCharge: deliveryCharge,
+                total: total,
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -106,48 +103,62 @@ class _ReviewOrderScreenState extends State<ReviewOrderScreen> {
           children: [
             const Text(
               'Items in Cart',
-              style: TextStyle(fontWeight: FontWeight.w600, color: Colors.black),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             if (_items.isEmpty)
-              Text('No items', style: Theme.of(context).textTheme.bodyMedium)
+              const Text('No items')
             else
               Column(
                 children: _items.map((item) {
-                  final lineTotal = item.product.finalPrice * item.qty;
+                  final lineTotal =
+                      item.product.finalPrice * item.qty;
                   return Column(
                     children: [
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           SizedBox(
                             width: 48,
                             height: 48,
                             child: item.product.image != null
                                 ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(item.product.image!, fit: BoxFit.cover),
-                                  )
-                                : const Icon(Icons.image_not_supported_outlined),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                item.product.image!,
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                                : const Icon(Icons.image_not_supported),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
                               children: [
-                                Text(item.product.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black)),
+                                Text(
+                                  item.product.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                                 const SizedBox(height: 4),
-                                Text('₹${item.product.finalPrice.toStringAsFixed(2)} x ${item.qty}', style: const TextStyle(color: Colors.black87)),
+                                Text(
+                                  '₹${item.product.finalPrice.toStringAsFixed(2)} x ${item.qty}',
+                                  style: const TextStyle(
+                                      color: Colors.black54),
+                                ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text('₹${lineTotal.toStringAsFixed(2)}', style: const TextStyle(color: Colors.black)),
+                          Text(
+                            '₹${lineTotal.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w500),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Divider(height: 1),
-                      const SizedBox(height: 8),
+                      const Divider(),
                     ],
                   );
                 }).toList(),
@@ -158,7 +169,12 @@ class _ReviewOrderScreenState extends State<ReviewOrderScreen> {
     );
   }
 
-  Widget _buildPriceBreakdownCard({required double actualPrice, required double discount, required double deliveryCharge, required double total}) {
+  Widget _buildPriceBreakdownCard({
+    required double actualPrice,
+    required double discount,
+    required double deliveryCharge,
+    required double total,
+  }) {
     return Card(
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -167,65 +183,69 @@ class _ReviewOrderScreenState extends State<ReviewOrderScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Price Breakdown', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.black)),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Actual Price', style: TextStyle(color: Colors.black87)),
-                Text('₹${actualPrice.toStringAsFixed(2)}', style: const TextStyle(color: Colors.black87)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Discount', style: TextStyle(color: Colors.black87)),
-                Text('- ₹${discount.toStringAsFixed(2)}', style: TextStyle(color: Colors.green[700])),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Delivery Charge', style: TextStyle(color: Colors.black87)),
-                Text('₹${deliveryCharge.toStringAsFixed(2)}', style: const TextStyle(color: Colors.black87)),
-              ],
+            const Text(
+              'Price Breakdown',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
-            const Divider(),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.black)),
-                Text('₹${total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black)),
-              ],
-            ),
+            _row('Actual Price', actualPrice),
+            _row('Discount', -discount, isDiscount: true),
+            _row('Delivery Charge', deliveryCharge),
+            const Divider(height: 24),
+            _row('Total', total, bold: true),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
-                  debugPrint('Proceed to Payment tapped with total $total');
-                  // Navigate to PaymentScreen - PaymentScreen expects `amount` and `id` parameters.
                   Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) => PaymentScreen(
+                        bookingId: widget.addressId, // placeholder
+                        serviceName: 'Marketplace Order',
+                        date: '',
+                        time: '',
+                        address: '',
                         amount: total,
-                        id: widget.addressId,
                       ),
                     ),
                   );
                 },
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
                 child: const Text('Proceed to Payment'),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _row(String label, double value,
+      {bool bold = false, bool isDiscount = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label,
+              style: TextStyle(
+                  fontWeight:
+                  bold ? FontWeight.w600 : FontWeight.w400)),
+          Text(
+            '₹${value.toStringAsFixed(2)}',
+            style: TextStyle(
+              fontWeight:
+              bold ? FontWeight.w600 : FontWeight.w400,
+              color: isDiscount ? Colors.green : Colors.black,
+            ),
+          ),
+        ],
       ),
     );
   }

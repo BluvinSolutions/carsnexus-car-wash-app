@@ -1,14 +1,12 @@
-import 'package:voyzo/HomeAndOrder/ScreensHAO/add_new_address.dart';
 import 'package:voyzo/HomeAndOrder/model/home_screen_response.dart';
-import 'package:voyzo/HomeAndOrder/provider/location_shop_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
+import 'package:voyzo/HomeAndOrder/ScreensHAO/service_category_detail/service_category_detail_screen.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
-import 'package:voyzo/Network/api_service.dart';
-import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -38,13 +36,14 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     final orientation = MediaQuery.of(context).orientation;
     return Scaffold(
       backgroundColor: AppColors.white,
-      appBar: AppBar(
+      appBar: GradientAppBar(
         leading: const AppBarBack(),
         title: Text(
           getTranslated(context, LangConst.services).toString(),
         ),
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 20),
         child: GridView.builder(
           padding: const EdgeInsets.only(
               left: Amount.screenMargin, right: Amount.screenMargin),
@@ -61,23 +60,18 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
           itemBuilder: (context, index) {
             return GestureDetector(
               onTap: () {
-                // OLD: Navigator.of(context).push(
-                //   MaterialPageRoute(
-                //     builder: (context) => ShopListScreen(
-                //       isBestShop: false,
-                //       serviceId: shopServicesProvider.services[index].id!,
-                //     ),
-                //   ),
-                // );
-                // FIX: Navigate to new add_new_address map screen to pick location/shop
-                // FIXED: Wrap with LocationShopProvider to ensure it's available on the pushed screen
+                final id = widget.services[index].id;
+                if (id == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Service details not available')),
+                  );
+                  return;
+                }
+
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => ChangeNotifierProvider<LocationShopProvider>(
-                      create: (context) => LocationShopProvider(
-                        RestClient(DioClient().create()),
-                      ),
-                      child: const AddNewAddressScreen(),
+                    builder: (context) => ServiceCategoryDetailScreen(
+                      serviceId: id,
                     ),
                   ),
                 );

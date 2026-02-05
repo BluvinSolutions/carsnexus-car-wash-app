@@ -124,7 +124,7 @@ class LangConst {
   static const String cars = "cars";
   static const String packageDetails = "package_details";
   static const String description = "description";
-  static const String selectCar = "select_car";
+  static const String selectCar = "Select Car";
 
   static const String carBrand = "car_brand";
   static const String selectCarBrand = "select_car_brand";

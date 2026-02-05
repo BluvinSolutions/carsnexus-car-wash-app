@@ -7,6 +7,8 @@ import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/address_list_tile.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -99,15 +101,15 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.background, // Use background color
-        appBar: AppBar(
+        appBar: GradientAppBar(
           backgroundColor: AppColors.white,
-          elevation: 1,
+          elevation: 0,
           leading: const AppBarBack(),
           title: Text(
             getTranslated(context, LangConst.bookingDetails).toString(),
             // **Updated: Poppins font, Accent color, Bold**
             style: GoogleFonts.poppins(
-              color: AppColors.accent,
+              color: AppColors.white,
               fontWeight: FontWeight.w700,
               fontSize: 20,
             ),
@@ -342,13 +344,19 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               ),
             ],
           ),
-          child: ElevatedButton(
-            onPressed: homeScreenProvider.addressList.isEmpty || dateController.text.isEmpty || timeController.text.isEmpty
-                ? null // Disable if required fields are empty
+          child: GradientButton(
+            text: getTranslated(context, LangConst.next).toString(),
+            height: 55,
+            borderRadius: 30,
+            onTap: homeScreenProvider.addressList.isEmpty || dateController.text.isEmpty || timeController.text.isEmpty
+                ? null
                 : () {
-              // Check time consistency one last time
               if (dateTime!.isBefore(DateTime.now().add(const Duration(hours: 1)))) {
-                Fluttertoast.showToast(msg: 'Please select a time at least 1 hour from the current time.', backgroundColor: AppColors.primary, textColor: AppColors.white);
+                Fluttertoast.showToast(
+                  msg: 'Please select a time at least 1 hour from the current time.',
+                  backgroundColor: AppColors.primary,
+                  textColor: AppColors.white,
+                );
                 return;
               }
 
@@ -391,31 +399,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 ),
               );
             },
-            // **Pill-shaped, bold, full-width button**
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              elevation: 8,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30.0),
-              ),
-              minimumSize: Size(
-                MediaQuery.of(context).size.width,
-                55,
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              // Disable styling
-              disabledBackgroundColor: const Color(0xffCED5E0).withOpacity(0.5),
-              disabledForegroundColor: AppColors.subText.withOpacity(0.5),
-            ),
-            child: Text(
-              getTranslated(context, LangConst.next).toString(),
-              // **Updated: Poppins font, White color, Extra bold**
-              style: GoogleFonts.poppins(
-                color: AppColors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
           ),
         ),
       ),

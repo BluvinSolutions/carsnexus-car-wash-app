@@ -1,7 +1,7 @@
 import 'package:voyzo/Profile/providers/profile_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
-import 'package:voyzo/Widgets/app_bar_back_icon.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -22,7 +22,7 @@ class _FaqScreenState extends State<FaqScreen> {
   void initState() {
     Future.delayed(
       Duration.zero,
-          () => profileProvider.getFaq(),
+      () => profileProvider.getFaq(),
     );
     super.initState();
   }
@@ -39,15 +39,13 @@ class _FaqScreenState extends State<FaqScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.white,
-          elevation: 0,
-          leading: const AppBarBack(),
+        appBar: const GradientAppBar(
+          centerTitle: false,
+          leading: BackButton(color: Colors.white),
           title: Text(
-            "FAQ",
-            style: Theme.of(context).textTheme.headlineSmall!.copyWith(
-              color: AppColors.bodyText,
-              fontWeight: FontWeight.bold,
+            'FAQ',
+            style: TextStyle(
+              color: Colors.white,
             ),
           ),
         ),
@@ -63,64 +61,73 @@ class _FaqScreenState extends State<FaqScreen> {
               shape: const RoundedRectangleBorder(
                 borderRadius: AppBorderRadius.k12,
               ),
-              child: ClipRRect(
-                borderRadius: AppBorderRadius.k12,
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    dividerColor: AppColors.transparent,
+              clipBehavior: Clip.antiAlias,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  dividerColor: AppColors.transparent,
+                ),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: Amount.screenMargin,
+                    vertical: 4,
                   ),
-                  child: ExpansionTile(
-                    tilePadding: const EdgeInsets.symmetric(
-                      horizontal: Amount.screenMargin,
-                      vertical: 4,
-                    ),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    collapsedIconColor: AppColors.subText,
-                    iconColor: AppColors.primary,
-                    collapsedBackgroundColor: AppColors.white,
-                    backgroundColor: AppColors.white,
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  collapsedIconColor: AppColors.subText,
+                  iconColor: AppColors.primary,
+                  collapsedBackgroundColor: AppColors.white,
+                  backgroundColor: AppColors.white,
 
-                    // Custom builder to change color on expansion
-                    title: Builder(
-                      builder: (context) {
-                        final isExpanded = ExpansibleController.of(context).isExpanded;
-                        return Container(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isExpanded ? AppColors.primary50 : AppColors.white,
-                            borderRadius: AppBorderRadius.k08,
-                          ),
-                          child: Text(
-                            faqItem.question!,
-                            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                              color: isExpanded ? AppColors.primary : AppColors.bodyText,
-                              fontWeight: FontWeight.bold,
+                  // Custom builder to change color on expansion
+                  title: Builder(
+                    builder: (context) {
+                      final isExpanded = ExpansibleController.of(context).isExpanded;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isExpanded ? AppColors.primary50 : AppColors.white,
+                          borderRadius: AppBorderRadius.k08,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                faqItem.question!,
+                                softWrap: true,
+                                maxLines: null,
+                                overflow: TextOverflow.visible,
+                                style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                                      color: isExpanded ? AppColors.primary : AppColors.bodyText,
+                                      fontWeight: FontWeight.bold,
+                                      overflow: TextOverflow.visible,
+                                    ),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    children: <Widget>[
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: Amount.screenMargin,
-                          right: Amount.screenMargin,
-                          bottom: Amount.screenMargin,
-                          top: 8,
+                          ],
                         ),
-                        child: Text(
-                          faqItem.answer!,
-                          style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                            color: AppColors.subText,
-                            fontWeight: FontWeight.w400,
-                            height: 1.5,
-                          ),
-                          textAlign: TextAlign.left,
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
+
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        left: Amount.screenMargin,
+                        right: Amount.screenMargin,
+                        bottom: Amount.screenMargin,
+                        top: 8,
+                      ),
+                      child: Text(
+                        faqItem.answer!,
+                        softWrap: true,
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                              color: AppColors.subText,
+                              fontWeight: FontWeight.w400,
+                              height: 1.5,
+                            ),
+                        textAlign: TextAlign.left,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );

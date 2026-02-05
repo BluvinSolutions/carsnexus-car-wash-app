@@ -1,4 +1,5 @@
 import 'package:voyzo/Authentication/provider/auth_provider.dart';
+import 'package:voyzo/Authentication/login_screen.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
@@ -261,7 +262,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           .copyWith(color: AppColors.primary),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () {
-                          Navigator.of(context).pop();
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
+                          );
                         },
                     ),
                   ],

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
 import 'package:voyzo/Marketplace/models/order_model.dart';
 import 'package:voyzo/Theme/colors.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 import 'order_details_screen.dart';
 
@@ -81,11 +82,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GradientAppBar(
         title: const Text('Your Orders'),
-        elevation: 0,
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.bodyText,
       ),
       body: Consumer<MarketplaceProvider>(
         builder: (context, vm, child) {
@@ -279,15 +277,29 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            'Base: ${_formatPrice(order.amount)} | '
-                            'Disc: -${_formatPrice(order.discount)} | '
-                            'Del: ${_formatPrice(order.deliveryCharge)} | '
-                            'Pen: ${_formatPrice(order.penaltyFee)}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: AppColors.subText,
-                            ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Base: ${_formatPrice(order.amount)} | '
+                                'Disc: -${_formatPrice(order.discount)} | '
+                                'Del: ${_formatPrice(order.deliveryCharge)}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  color: AppColors.subText,
+                                ),
+                              ),
+                              if (order.penaltyFee > 0) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Pen: ${_formatPrice(order.penaltyFee)}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    color: AppColors.subText,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),

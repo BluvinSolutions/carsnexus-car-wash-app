@@ -7,6 +7,7 @@ import 'package:voyzo/Network/dio_client.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:dio/dio.dart';
 
 class HomeScreenProvider extends ChangeNotifier {
@@ -25,6 +26,8 @@ class HomeScreenProvider extends ChangeNotifier {
     PackageDetailsResponse response;
     try {
       packageData = null;
+      packageLoading = true;
+      notifyListeners();
       response = await RestClient(DioClient().create()).getPackageDetails(id);
       if (response.success == true) {
         if (response.data != null) {
@@ -53,7 +56,6 @@ class HomeScreenProvider extends ChangeNotifier {
     AddressListResponse response;
     try {
       addressLoading = true;
-      // notifyListeners();
       response = await RestClient(DioClient().create()).showAddressList();
       if (response.success == true) {
         addressList.clear();
@@ -167,6 +169,65 @@ class HomeScreenProvider extends ChangeNotifier {
     currentAddressLine = null;
     currentCity = null;
     currentCountry = null;
+    notifyListeners();
+  }
+
+  //*   PHASE 1: Initialize device location from GPS (centralized, called on app startup)
+  //*   This is the single source of truth for device location across all screens
+  Future<void> initializeDeviceLocation() async {
+    try {
+      // Check if location service is enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        // Location service disabled; use Kolkata fallback
+        currentLatitude = 22.5726;
+        currentLongitude = 88.3639;
+        notifyListeners();
+        return;
+      }
+
+      // Check permission status
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        // Request permission if not yet asked
+        permission = await Geolocator.requestPermission();
+      }
+
+      // Handle permission denial
+      if (permission == LocationPermission.deniedForever) {
+        // Permission permanently denied; use fallback
+        currentLatitude = 22.5726;
+        currentLongitude = 88.3639;
+        notifyListeners();
+        return;
+      }
+
+      if (permission == LocationPermission.denied) {
+        // User rejected; use fallback
+        currentLatitude = 22.5726;
+        currentLongitude = 88.3639;
+        notifyListeners();
+        return;
+      }
+
+      // Permission granted; fetch actual location
+      try {
+        final Position position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 10),
+        );
+        currentLatitude = position.latitude;
+        currentLongitude = position.longitude;
+      } catch (e) {
+        // GPS fetch failed; use fallback
+        currentLatitude = 22.5726;
+        currentLongitude = 88.3639;
+      }
+    } catch (e) {
+      // Any unexpected error; use fallback
+      currentLatitude = 22.5726;
+      currentLongitude = 88.3639;
+    }
     notifyListeners();
   }
 }

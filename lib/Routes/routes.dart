@@ -7,6 +7,7 @@ import 'package:voyzo/HomeAndOrder/ScreensHAO/home_screen.dart';
 import 'package:voyzo/HomeAndOrder/ScreensHAO/my_booking_screen.dart';
 import 'package:voyzo/HomeAndOrder/ScreensHAO/new_bookings.dart' as new_bookings;
 import 'package:voyzo/Marketplace/marketplace_screen.dart';
+import 'package:voyzo/Bookings/screens/booking_list_screen.dart';
 import 'package:flutter/material.dart';
 
 class Routes {
@@ -19,6 +20,7 @@ class Routes {
   static const String myBookings = '/myBookings';
   static const String marketplace = '/marketplace';
   static const String newBookings = '/newBookings';
+  static const String bookingList = '/booking-list'; // TEMPORARY: For BookingListScreen compilation testing
 }
 
 class CustomRouter {
@@ -80,6 +82,12 @@ class CustomRouter {
       case Routes.newBookings:
         return MaterialPageRoute(
           builder: (context) => const new_bookings.NewBookingScreen(),
+        );
+
+      /// Booking List Screen (TEMPORARY: For compilation testing)
+      case Routes.bookingList:
+        return MaterialPageRoute(
+          builder: (context) => const BookingListScreen(),
         );
     }
     return MaterialPageRoute(

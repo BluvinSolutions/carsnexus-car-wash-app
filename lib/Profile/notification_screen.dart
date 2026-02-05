@@ -4,6 +4,7 @@ import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -41,7 +42,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title:
               Text(getTranslated(context, LangConst.notification).toString()),

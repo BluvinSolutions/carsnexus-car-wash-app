@@ -7,6 +7,8 @@ import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/Widgets/select_car_list_tile.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -53,17 +55,10 @@ class _SelectCarScreenState extends State<SelectCarScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.background, // Use background for cleaner look
-        appBar: AppBar(
-          backgroundColor: AppColors.white,
-          elevation: 1,
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: Text(
             getTranslated(context, LangConst.selectCar).toString(),
-            style: GoogleFonts.poppins(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w500,
-              fontSize: 20,
-            ),
           ),
           centerTitle: false,
         ),
@@ -80,17 +75,90 @@ class _SelectCarScreenState extends State<SelectCarScreen> {
                     'reg-num': carScreenProvider.vehicles[index].regNumber!,
                     'color': carScreenProvider.vehicles[index].color!,
                   };
+                  final vehicleId = carScreenProvider.vehicles[index].id;
                   return InkWell(
                     onTap: () {
                       setState(() {
                         _selectedCarIndex = index;
                       });
                     },
-                    // NOTE: SelectCarListTile would need to be styled separately,
-                    // but the usage pattern is retained.
-                    child: SelectCarListTile(
-                      isSelected: _selectedCarIndex == index,
-                      vehicle: vehicle,
+                    child: Stack(
+                      children: [
+                        SelectCarListTile(
+                          isSelected: _selectedCarIndex == index,
+                          vehicle: vehicle,
+                        ),
+                        Positioned(
+                          bottom: 8,
+                          right: 8,
+                          child: GestureDetector(
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (BuildContext dialogContext) => AlertDialog(
+                                  backgroundColor: AppColors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  title: Text(
+                                    'Delete Car',
+                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                          color: AppColors.accent,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  content: Text(
+                                    'Are you sure you want to delete this car?',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                          color: AppColors.subText,
+                                        ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(dialogContext).pop(),
+                                      child: const Text(
+                                        'Cancel',
+                                        style: TextStyle(color: AppColors.subText),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () async {
+                                        Navigator.of(dialogContext).pop();
+                                        if (vehicleId != null) {
+                                          await carScreenProvider.deleteVehicle(vehicleId);
+                                          if (mounted) {
+                                            setState(() {
+                                              if (_selectedCarIndex == index) {
+                                                _selectedCarIndex = -1;
+                                              }
+                                            });
+                                          }
+                                        }
+                                      },
+                                      child: const Text(
+                                        'Delete',
+                                        style: TextStyle(color: AppColors.error),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade400,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -169,71 +237,50 @@ class _SelectCarScreenState extends State<SelectCarScreen> {
               ),
             ],
           ),
-          child: ElevatedButton(
-            onPressed: carScreenProvider.vehicles.isEmpty ? null : () { // Disable if no cars are added
-              final carName =
-              carScreenProvider.vehicles[_selectedCarIndex].model!.name!;
-              final vehicalId =
-              carScreenProvider.vehicles[_selectedCarIndex].id!;
-              final regNum =
-              carScreenProvider.vehicles[_selectedCarIndex].regNumber!;
-              final carColor =
-              carScreenProvider.vehicles[_selectedCarIndex].color!;
-              if (kDebugMode) {
-                print(widget.service['duration']);
-              }
-              Map<String, dynamic> selectedVehicle = {
-                'name': carName,
-                'reg-num': regNum,
-                'color': carColor,
-                'shop_id': widget.service['shop_id'],
-                'owner_id': widget.service['owner_id'],
-                'service': widget.service['service'],
-                'vehicle_id': vehicalId,
-                'serviceName': widget.service['serviceName'],
-                'isPackage': widget.service['isPackage'],
-                'isServicePackage': widget.service['isServicePackage'],
-                'amount': widget.service['amount'],
-                'duration': widget.service['duration'],
-                'currency': widget.service['currency'],
-                'length': widget.service['length'],
-              };
+          child: GradientButton(
+            text: getTranslated(context, LangConst.next).toString(),
+        height: 55,
+        borderRadius: 30,
+        onTap: carScreenProvider.vehicles.isEmpty
+            ? null
+            : () {
+          final carName =
+          carScreenProvider.vehicles[_selectedCarIndex].model!.name!;
+          final vehicalId =
+          carScreenProvider.vehicles[_selectedCarIndex].id!;
+          final regNum =
+          carScreenProvider.vehicles[_selectedCarIndex].regNumber!;
+          final carColor =
+          carScreenProvider.vehicles[_selectedCarIndex].color!;
 
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => BookingDetailsScreen(
-                    vehicle: selectedVehicle,
-                    serviceName: widget.serviceName,
-                  ),
-                ),
-              );
-            },
-            // **Pill-shaped, bold, full-width button**
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              elevation: 8,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30.0),
-              ),
-              minimumSize: Size(
-                MediaQuery.of(context).size.width,
-                55,
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              // Grey out the button if no vehicles are present
-              disabledBackgroundColor: const Color(0xffCED5E0).withOpacity(0.5),
-              disabledForegroundColor: AppColors.subText.withOpacity(0.5),
-            ),
-            child: Text(
-              getTranslated(context, LangConst.next).toString(),
-              // **Updated: Poppins font, White color, Extra bold**
-              style: GoogleFonts.poppins(
-                color: AppColors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
+          Map<String, dynamic> selectedVehicle = {
+            'name': carName,
+            'reg-num': regNum,
+            'color': carColor,
+            'shop_id': widget.service['shop_id'],
+            'owner_id': widget.service['owner_id'],
+            'service': widget.service['service'],
+            'vehicle_id': vehicalId,
+            'serviceName': widget.service['serviceName'],
+            'isPackage': widget.service['isPackage'],
+            'isServicePackage': widget.service['isServicePackage'],
+            'amount': widget.service['amount'],
+            'duration': widget.service['duration'],
+            'currency': widget.service['currency'],
+            'length': widget.service['length'],
+          };
+
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => BookingDetailsScreen(
+                vehicle: selectedVehicle,
+                serviceName: widget.serviceName,
               ),
             ),
-          ),
+          );
+        },
+      ),
+
         ),
       ),
     );

@@ -54,7 +54,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: AppColors.white,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: const AppBarBack(),
+          leading: const AppBarBack(
+            iconColor: AppColors.bodyText, // or AppColors.primary
+            borderColor: AppColors.stroke,
+          ),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(Amount.screenMargin),

@@ -25,12 +25,18 @@ class ShopServicesProvider extends ChangeNotifier {
   // NEW: Snap to static radius options: 5km, 10km, 15km, 20km
   final List<double> staticRadiusOptions = [5.0, 10.0, 15.0, 20.0];
   
-  // NEW: Set radius and trigger shop refetch
+  // NEW: Set radius and notify listeners
+  // PHASE 5: Radius is managed centrally; screens call LocationShopProvider.fetchNearbyShops after calling this
   void setRadius(double newRadius) {
     if (staticRadiusOptions.contains(newRadius)) {
-      _radiusKm = newRadius;
-      notifyListeners();
-      // TODO: Call fetchNearbyShops() with updated radius
+      if (newRadius != _radiusKm) {
+        _radiusKm = newRadius;
+        // PERF FIX START
+        notifyListeners();
+        // PERF FIX END
+      }
+      // Note: Screens (AddNewAddressScreen, ShopListScreen) must call
+      // LocationShopProvider.fetchNearbyShops() with updated radius after this
     }
   }
 

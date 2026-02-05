@@ -1,9 +1,14 @@
-import 'package:dio/dio.dart' show MultipartFile;
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:voyzo/Constants/keys_values.dart';
+import 'package:voyzo/Constants/preference_utility.dart';
 import 'package:voyzo/Theme/colors.dart';
-import 'package:voyzo/Widgets/app_bar_back_icon.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 import 'providers/support_tickets_provider.dart';
 
@@ -46,6 +51,8 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
   final List<String> priorities = ['Low', 'Medium', 'High'];
 
   bool _submitting = false;
+  List<File> selectedFiles = [];
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -57,7 +64,9 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
     _messageController = TextEditingController();
     _selectedPriority = 'Low';
 
-    // TODO (optional): pre-fill name/email/phone from profile API
+    _nameController.text = SharedPreferenceUtil.getString(PrefKey.fullName);
+    _emailController.text = SharedPreferenceUtil.getString(PrefKey.email);
+    _phoneController.text = SharedPreferenceUtil.getString(PrefKey.mobile);
   }
 
   @override
@@ -96,6 +105,91 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
     return (index >= 0 ? index + 1 : 1); // placeholder mapping
   }
 
+  /// Validates file size and type. Returns error message or null if valid.
+  String? _validateFile(File file) {
+    const maxSizeBytes = 2 * 1024 * 1024; // 2MB
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.pdf'];
+
+    final fileSizeBytes = file.lengthSync();
+    if (fileSizeBytes > maxSizeBytes) {
+      return 'File exceeds 2MB limit';
+    }
+
+    final fileName = file.path.toLowerCase();
+    if (!allowedExtensions.any((ext) => fileName.endsWith(ext))) {
+      return 'Only .jpg, .png, .pdf allowed';
+    }
+
+    return null;
+  }
+
+  /// Pick multiple files from device storage
+  Future<void> _pickFiles() async {
+    try {
+      final result = await _picker.pickMultipleMedia();
+
+      if (result.isEmpty) return;
+
+      final newFiles = result.map((xFile) => File(xFile.path)).toList();
+      final validFiles = <File>[];
+      final errors = <String>[];
+
+      for (final file in newFiles) {
+        final error = _validateFile(file);
+        if (error != null) {
+          errors.add('${file.path.split('/').last}: $error');
+        } else {
+          validFiles.add(file);
+        }
+      }
+
+      setState(() {
+        selectedFiles.addAll(validFiles);
+      });
+
+      if (errors.isNotEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${validFiles.length} file(s) added.\n${errors.join('\n')}'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error picking files: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  /// Remove a file from selected files list
+  void _removeFile(int index) {
+    setState(() {
+      selectedFiles.removeAt(index);
+    });
+  }
+
+  /// Convert File list to MultipartFile list for API
+  Future<List<MultipartFile>> _filesToMultipart() async {
+    final multipartFiles = <MultipartFile>[];
+    for (final file in selectedFiles) {
+      final bytes = await file.readAsBytes();
+      final fileName = file.path.split('/').last;
+      multipartFiles.add(
+        MultipartFile.fromBytes(
+          bytes,
+          filename: fileName,
+        ),
+      );
+    }
+    return multipartFiles;
+  }
+
   Future<void> _onSubmit() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -117,8 +211,13 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
 
     setState(() => _submitting = true);
 
-    final provider =
-    context.read<SupportTicketsProvider>();
+    final provider = context.read<SupportTicketsProvider>();
+
+    // Convert selected files to MultipartFile
+    List<MultipartFile>? multipartAttachments;
+    if (selectedFiles.isNotEmpty) {
+      multipartAttachments = await _filesToMultipart();
+    }
 
     final success = await provider.createTicket(
       name: _nameController.text.trim(),
@@ -130,7 +229,7 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
       subject: _subjectController.text.trim(),
       message: _messageController.text.trim(),
       bookingId: null, // fill if you attach a booking later
-      attachments: null, // TODO: pass picked files as MultipartFile list
+      attachments: multipartAttachments,
     );
 
     setState(() => _submitting = false);
@@ -158,13 +257,15 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBarBack(),
-        title: const Text('Create New Support Request'),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
+      appBar: const GradientAppBar(
+        centerTitle: false,
+        leading: BackButton(color: Colors.white),
+        title: Text(
+          'Create New Support Request',
+          style: TextStyle(
+            color: Colors.white,
+          ),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -278,6 +379,10 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                style: TextStyle(
+                  color: Colors.grey[700],
+                  fontSize: 14,
+                ),
                 initialValue: _selectedDepartment,
                 hint: const Text('Select a department'),
                 items: departments.map((dept) {
@@ -299,6 +404,8 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
                     horizontal: 12,
                     vertical: 12,
                   ),
+                  filled: true,
+                  fillColor: Colors.white,
                 ),
               ),
               const SizedBox(height: 16),
@@ -313,6 +420,10 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                style: TextStyle(
+                  color: Colors.grey[700],
+                  fontSize: 14,
+                ),
                 initialValue: _selectedService,
                 hint: const Text('Select a service'),
                 items: services.map((service) {
@@ -334,6 +445,8 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
                     horizontal: 12,
                     vertical: 12,
                   ),
+                  filled: true,
+                  fillColor: Colors.white,
                 ),
               ),
               const SizedBox(height: 16),
@@ -355,6 +468,10 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
                     child: Text(priority),
                   );
                 }).toList(),
+                style: TextStyle(
+                  color: Colors.grey[700],
+                  fontSize: 14,
+                ),
                 onChanged: (value) {
                   setState(() {
                     _selectedPriority = value;
@@ -368,10 +485,11 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
                     horizontal: 12,
                     vertical: 12,
                   ),
+                  filled: true,
+                  fillColor: Colors.white,
                 ),
               ),
               const SizedBox(height: 16),
-
               // Subject
               Text(
                 'Subject',
@@ -433,7 +551,7 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Attachments (still placeholder; backend already supports it)
+              // Attachments
               Text(
                 'Attachments',
                 style: GoogleFonts.poppins(
@@ -443,25 +561,101 @@ class _RaiseNewTicketScreenState extends State<RaiseNewTicketScreen> {
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () {
-                  // TODO: Implement file picker & build List<MultipartFile>
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('File upload feature coming soon'),
-                    ),
-                  );
-                },
+                onPressed: _submitting ? null : _pickFiles,
                 icon: const Icon(Icons.attach_file),
-                label: const Text('Choose File'),
+                label: const Text('Choose Files'),
               ),
               const SizedBox(height: 8),
               Text(
-                'Allowed: .jpg, .png, .pdf (Max: 2MB)',
+                'Allowed: .jpg, .png, .pdf (Max: 2MB each)',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: Colors.grey,
                 ),
               ),
+              const SizedBox(height: 12),
+
+              // Display selected files
+              if (selectedFiles.isNotEmpty)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Selected Files (${selectedFiles.length})',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 12,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: selectedFiles.length,
+                      itemBuilder: (context, index) {
+                        final file = selectedFiles[index];
+                        final fileName = file.path.split('/').last;
+                        final sizeKB = (file.lengthSync() / 1024).toStringAsFixed(2);
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.grey[300]!),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.insert_drive_file,
+                                size: 20,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      fileName,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      '$sizeKB KB',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 10,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () => _removeFile(index),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                splashRadius: 16,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+
               const SizedBox(height: 32),
 
               // Action Buttons

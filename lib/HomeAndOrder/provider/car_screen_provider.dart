@@ -125,4 +125,33 @@ class CarScreenProvider extends ChangeNotifier {
     }
     return BaseModel()..data = response;
   }
+
+  //*   DELETE VEHICLE
+  bool deleteCarLoader = false;
+
+  Future<void> deleteVehicle(int vehicleId) async {
+    try {
+      deleteCarLoader = true;
+      notifyListeners();
+      final response = await RestClient(DioClient().create()).deleteVehicle(vehicleId);
+      // SimpleResponse has fields: status (String?), code (int?), message (String?)
+      // Treat code == 200 or status == 'success' as successful deletion
+      final bool ok = (response.code == 200) || (response.status?.toLowerCase() == 'success');
+      if (ok) {
+        final msg = (response.message?.isNotEmpty ?? false) ? response.message! : "Car Deleted Successfully";
+        Fluttertoast.showToast(msg: msg);
+        // Refresh list from backend to keep provider state authoritative
+        await showVehicles();
+      } else {
+        final msg = (response.message?.isNotEmpty ?? false) ? response.message! : "Failed to delete car";
+        Fluttertoast.showToast(msg: msg);
+      }
+      deleteCarLoader = false;
+      notifyListeners();
+    } catch (error) {
+      deleteCarLoader = false;
+      notifyListeners();
+      Fluttertoast.showToast(msg: "Failed to delete car");
+    }
+  }
 }

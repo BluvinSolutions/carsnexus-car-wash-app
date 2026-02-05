@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:voyzo/Theme/colors.dart';
-import 'package:voyzo/Widgets/app_bar_back_icon.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/Support/models/ticket_detail_response.dart';
 import 'package:voyzo/Support/providers/support_tickets_provider.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
-class TicketDetailScreen extends StatelessWidget {
+class TicketDetailScreen extends StatefulWidget {
   final int ticketId;
   final String ticketCode;
   final String subject;
@@ -21,8 +23,33 @@ class TicketDetailScreen extends StatelessWidget {
     required this.urgency,
   });
 
+  @override
+  State<TicketDetailScreen> createState() => _TicketDetailScreenState();
+}
+
+class _TicketDetailScreenState extends State<TicketDetailScreen> {
+  late TextEditingController _replyController;
+
+  @override
+  void initState() {
+    super.initState();
+    _replyController = TextEditingController();
+
+    // Load replies after the first frame
+    Future.delayed(Duration.zero, () {
+      Provider.of<SupportTicketsProvider>(context, listen: false)
+          .fetchReplies(widget.ticketId);
+    });
+  }
+
+  @override
+  void dispose() {
+    _replyController.dispose();
+    super.dispose();
+  }
+
   String get _statusLabel {
-    switch (status) {
+    switch (widget.status) {
       case 1:
         return 'In Progress';
       case 2:
@@ -36,7 +63,7 @@ class TicketDetailScreen extends StatelessWidget {
   }
 
   Color get _statusColor {
-    switch (status) {
+    switch (widget.status) {
       case 1:
         return Colors.orange.shade100;
       case 2:
@@ -50,7 +77,7 @@ class TicketDetailScreen extends StatelessWidget {
   }
 
   String get _priorityLabel {
-    switch (urgency) {
+    switch (widget.urgency) {
       case 3:
         return 'High';
       case 2:
@@ -62,7 +89,7 @@ class TicketDetailScreen extends StatelessWidget {
   }
 
   Color get _priorityColor {
-    switch (urgency) {
+    switch (widget.urgency) {
       case 3:
         return Colors.redAccent.withOpacity(0.15);
       case 2:
@@ -76,17 +103,19 @@ class TicketDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBarBack(),
-        title: Text('Ticket $ticketCode'),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
+      appBar: GradientAppBar(
+        centerTitle: false,
+        leading: const BackButton(color: Colors.white),
+        title: Text(
+          'Ticket ${widget.ticketCode}',
+          style: const TextStyle(
+            color: Colors.white,
+          ),
+        ),
       ),
       body: FutureBuilder<TicketDetail?>(
         future: Provider.of<SupportTicketsProvider>(context, listen: false)
-            .fetchTicketDetail(ticketId),
+            .fetchTicketDetail(widget.ticketId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -110,7 +139,7 @@ class TicketDetailScreen extends StatelessWidget {
               children: [
                 // Header card (similar to top bar on web)
                 Text(
-                  'Ticket #$ticketCode - $subject',
+                  'Ticket #${widget.ticketCode} - ${widget.subject}',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
@@ -131,8 +160,8 @@ class TicketDetailScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: const [
+                        const Row(
+                          children: [
                             Icon(Icons.info_outline),
                             SizedBox(width: 8),
                             Text(
@@ -213,7 +242,7 @@ class TicketDetailScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Subject: $subject',
+                          'Subject: ${widget.subject}',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -235,7 +264,7 @@ class TicketDetailScreen extends StatelessWidget {
 
                 const SizedBox(height: 16),
 
-                // Replies section (UI only for now)
+                // Replies section - Dynamic
                 const Text(
                   'Replies',
                   style: TextStyle(
@@ -244,91 +273,191 @@ class TicketDetailScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  color: Colors.white,
-                  shadowColor: Colors.grey,
-                  elevation: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: const Text(
-                      'No replies yet.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
+                Consumer<SupportTicketsProvider>(
+                  builder: (context, provider, child) {
+                    if (provider.repliesLoading) {
+                      return const Card(
+                        color: Colors.white,
+                        shadowColor: Colors.grey,
+                        elevation: 0,
+                        child: Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (provider.replies.isEmpty) {
+                      return const Card(
+                        color: Colors.white,
+                        shadowColor: Colors.grey,
+                        elevation: 0,
+                        child: Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Text(
+                            'No replies yet.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      children: provider.replies.map((reply) {
+                        return Card(
+                          color: Colors.white,
+                          shadowColor: Colors.grey,
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          elevation: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          reply.senderName ?? 'Unknown',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        Text(
+                                          reply.senderEmail ?? '',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      reply.createdAt ?? '',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  reply.message ?? '',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 16),
 
-                // Reply form (UI only; no API yet)
-                Card(
-                  color: Colors.white,
-                  shadowColor: Colors.grey,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'Send Reply',
+                // Reply form - Dynamic
+                Consumer<SupportTicketsProvider>(
+                  builder: (context, provider, child) {
+                    return Card(
+                      color: Colors.white,
+                      shadowColor: Colors.grey,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Message',
                               style: TextStyle(
-                                color: Colors.white,
                                 fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                                fontSize: 14,
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Message',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          maxLines: 4,
-                          decoration: InputDecoration(
-                            hintText: 'Type your reply...',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _replyController,
+                              maxLines: 4,
+                              enabled: !provider.replyLoading,
+                              decoration: InputDecoration(
+                                hintText: 'Type your reply...',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
-                          ),
-                          enabled: false, // disabled until reply API exists
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: ElevatedButton.icon(
-                            onPressed: null, // disabled for now
-                            icon: const Icon(Icons.send),
-                            label: const Text('Send Reply'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: ElevatedButton.icon(
+                                onPressed: provider.replyLoading
+                                    ? null
+                                    : () async {
+                                        if (_replyController.text.trim().isEmpty) {
+                                          Fluttertoast.showToast(
+                                            msg: 'Please enter a message',
+                                          );
+                                          return;
+                                        }
+
+                                        final success = await provider.sendReply(
+                                          widget.ticketId,
+                                          _replyController.text.trim(),
+                                        );
+
+                                        if (success) {
+                                          _replyController.clear();
+                                          Fluttertoast.showToast(
+                                            msg: 'Reply sent successfully',
+                                          );
+                                        } else {
+                                          Fluttertoast.showToast(
+                                            msg: 'Failed to send reply',
+                                          );
+                                        }
+                                      },
+                                icon: provider.replyLoading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.send),
+                                label: provider.replyLoading
+                                    ? const Text('Sending...')
+                                    : const Text('Send Reply'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  disabledBackgroundColor: Colors.grey,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

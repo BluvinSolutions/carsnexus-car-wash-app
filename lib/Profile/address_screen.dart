@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'add_address_screen.dart';
 import 'all_addresses_screen.dart';
 
@@ -21,8 +22,8 @@ class _AddressScreenState extends State<AddressScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Address'),
+      appBar: const GradientAppBar(
+        title: Text('Address'),
         centerTitle: true,
       ),
       body: Padding(

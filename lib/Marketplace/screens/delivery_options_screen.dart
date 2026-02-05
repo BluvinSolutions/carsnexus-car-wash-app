@@ -6,6 +6,7 @@ import 'package:voyzo/Marketplace/models/cart_item.dart';
 import 'package:voyzo/Marketplace/models/blocked_cart_item.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Marketplace/screens/review_order_screen.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 enum DeliveryType { home, pickup }
 
@@ -55,11 +56,8 @@ class _DeliveryOptionsScreenState extends State<DeliveryOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GradientAppBar(
         title: const Text('Delivery Options'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
       ),
       body: Consumer<MarketplaceProvider>(
         builder: (context, vm, _) {

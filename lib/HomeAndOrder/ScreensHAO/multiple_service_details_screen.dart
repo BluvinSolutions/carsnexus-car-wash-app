@@ -6,6 +6,8 @@ import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/lang_const.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -37,10 +39,10 @@ class _MultipleServiceDetailsScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.white,
-      appBar: AppBar(
+      appBar: GradientAppBar(
         leading: const AppBarBack(),
         title:
-            Text(getTranslated(context, LangConst.packageDetails).toString()),
+        Text(getTranslated(context, LangConst.packageDetails).toString()),
       ),
       body: Consumer<HomeScreenProvider>(
         builder: (context, value, child) {
@@ -79,8 +81,8 @@ class _MultipleServiceDetailsScreenState
                                       .textTheme
                                       .titleMedium!
                                       .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                                 Text(
                                   '${widget.service['currency']}${widget.service['totalAmount']}',
@@ -88,9 +90,9 @@ class _MultipleServiceDetailsScreenState
                                       .textTheme
                                       .titleMedium!
                                       .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.primary,
-                                      ),
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -110,8 +112,8 @@ class _MultipleServiceDetailsScreenState
                                         .textTheme
                                         .titleSmall!
                                         .copyWith(
-                                          color: AppColors.subText,
-                                        ),
+                                      color: AppColors.subText,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -134,8 +136,9 @@ class _MultipleServiceDetailsScreenState
           right: Amount.screenMargin,
           bottom: Amount.screenMargin,
         ),
-        child: ElevatedButton(
-          onPressed: () {
+        child: GradientButton(
+          text: LangConst.selectCar,
+          onTap: () {
             if (kDebugMode) {
               print(widget.service['duration']);
             }
@@ -148,13 +151,6 @@ class _MultipleServiceDetailsScreenState
               ),
             );
           },
-          style: AppButtonStyle.filledLarge,
-          child: Text(
-            getTranslated(context, LangConst.selectCar).toString(),
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                  color: AppColors.white,
-                ),
-          ),
         ),
       ),
     );

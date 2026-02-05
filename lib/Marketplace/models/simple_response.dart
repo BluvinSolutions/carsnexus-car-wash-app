@@ -1,25 +1,37 @@
 class SimpleResponse {
-  final String status;
-  final int code;
+  final String? status;
+  final int? code;
+  final bool? success;
+  final String? message;
   final dynamic data;
   final dynamic errors;
-  final String message;
 
   SimpleResponse({
-    required this.status,
-    required this.code,
+    this.status,
+    this.code,
+    this.success,
+    this.message,
     this.data,
     this.errors,
-    required this.message,
   });
 
   factory SimpleResponse.fromJson(Map<String, dynamic> json) {
     return SimpleResponse(
-      status: json['status'] ?? '',
-      code: json['code'] ?? 0,
+      status: json['status'] as String?,
+      code: json['code'] as int?,
+      success: json['success'] as bool?,
+      message: json['message'] as String?,
       data: json['data'],
       errors: json['errors'],
-      message: json['message'] ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'code': code,
+        'success': success,
+        'message': message,
+        'data': data,
+        'errors': errors,
+      };
 }

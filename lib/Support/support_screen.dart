@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:voyzo/Theme/theme.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 import '../Profile/faq_screen.dart';
 import 'raise_new_ticket_screen.dart';
@@ -19,9 +20,21 @@ class SupportScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Support'),
-        centerTitle: true,
+      backgroundColor: const Color(0xFFF5F5F5),
+      appBar: const GradientAppBar(
+        centerTitle: false,
+        leading: SizedBox.shrink(),
+        title: Padding(
+          padding: EdgeInsets.only(),
+          child: Text(
+            'Support',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -30,76 +43,156 @@ class SupportScreen extends StatelessWidget {
           Text(
             'How can we help you?',
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           
           const SizedBox(height: 16),
 
-          // TASK 2: Add 4 actionable support options
-          Card(
-            color: Colors.white,
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: AppBorderRadius.k16,
-              side: BorderSide(
-                color: Colors.grey.shade300,
-                width: 1,
-              ),
-            ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.help_outline),
-                  title: const Text(
-                    'FAQs',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: const Text('Browse frequently asked questions'),
+          // Support options
+          Column(
+            children: [
+              // FAQs tile
+              Material(
+                color: Colors.white,
+                elevation: 9,
+                shadowColor: Colors.black26,
+                borderRadius: AppBorderRadius.k16,
+                child: InkWell(
+                  borderRadius: AppBorderRadius.k16,
                   onTap: () => _open(context, const FaqScreen()),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.list_outlined),
-                  title: const Text(
-                    'View All Ticket',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(IconData(0xf036b, fontFamily: 'MaterialIcons'), size: 24),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'FAQs',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Browse frequently asked questions',
+                                style: TextStyle(
+                                  color: Color(0xFF616161),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  subtitle: const Text('Check your support tickets'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // View All Tickets tile
+              Material(
+                color: Colors.white,
+                elevation: 9,
+                shadowColor: Colors.black26,
+                borderRadius: AppBorderRadius.k16,
+                child: InkWell(
+                  borderRadius: AppBorderRadius.k16,
                   onTap: () => _open(context, const ViewAllTicketsScreen()),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.add_circle_outline),
-                  title: const Text(
-                    'Raise a Ticket',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.receipt_long, size: 24),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'View All Ticket',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Check your support tickets',
+                                style: TextStyle(
+                                  color: Color(0xFF616161),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  subtitle: const Text('Create a new support request'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Raise a Ticket tile
+              Material(
+                color: Colors.white,
+                elevation: 9,
+                shadowColor: Colors.black26,
+                borderRadius: AppBorderRadius.k16,
+                child: InkWell(
+                  borderRadius: AppBorderRadius.k16,
                   onTap: () => _open(context, const RaiseNewTicketScreen()),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.chat_bubble_outline),
-                  title: const Text(
-                    'Chat',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_rounded, size: 24),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Raise a Ticket',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Create a new support request',
+                                style: TextStyle(
+                                  color: Color(0xFF616161),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  subtitle: const Text('Chat with our support team'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Chat tile
+              Material(
+                color: Colors.white,
+                elevation: 9,
+                shadowColor: Colors.black26,
+                borderRadius: AppBorderRadius.k16,
+                child: InkWell(
+                  borderRadius: AppBorderRadius.k16,
                   onTap: () {
-                    // TODO: Navigate to chat / messaging screen
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
@@ -109,9 +202,41 @@ class SupportScreen extends StatelessWidget {
                       ),
                     );
                   },
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.chat_outlined, size: 24),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Chat',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Chat with our support team',
+                                style: TextStyle(
+                                  color: Color(0xFF616161),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 24),
@@ -124,30 +249,42 @@ class SupportScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Card(
+          const Material(
             color: Colors.white,
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: AppBorderRadius.k16,
-              side: BorderSide(
-                color: Colors.grey.shade300,
-                width: 1,
-              ),
-            ),
-            child: const Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.email_outlined),
-                  title: Text(
-                    'Email',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
+            elevation: 9,
+            shadowColor: Colors.black26,
+            borderRadius: AppBorderRadius.k16,
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.email_outlined, size: 24),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Email',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'support@voyzo.com',
+                          style: TextStyle(
+                            color: Color(0xFF616161),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  subtitle: Text('support@voyzo.com'),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

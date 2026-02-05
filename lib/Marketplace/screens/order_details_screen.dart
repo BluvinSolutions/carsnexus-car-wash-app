@@ -7,6 +7,7 @@ import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
 import 'package:voyzo/Marketplace/models/order_detail_response.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Network/apis.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
   final int orderId;
@@ -112,11 +113,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GradientAppBar(
         title: const Text('Order Details'),
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.bodyText,
-        elevation: 0,
       ),
       bottomNavigationBar: (_orderDetail != null && _orderDetail!.status == 'pending')
           ? SafeArea(
@@ -162,6 +160,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     children: [
                       // Header card
                       Card(
+                        color: AppColors.white,
+                        surfaceTintColor: Colors.transparent,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -233,6 +233,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
                       // Items card
                       Card(
+                        color: AppColors.white,
+                        surfaceTintColor: Colors.transparent,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -299,6 +301,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       // Delivery address
                       if (_orderDetail!.address != null)
                         Card(
+                          color: AppColors.white,
+                          surfaceTintColor: Colors.transparent,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
@@ -320,6 +324,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
                       // Order summary
                       Card(
+                        color: AppColors.white,
+                        surfaceTintColor: Colors.transparent,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -380,6 +386,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
                       // Payment details
                       Card(
+                        color: AppColors.white,
+                        surfaceTintColor: Colors.transparent,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         child: Padding(
                           padding: const EdgeInsets.all(12),

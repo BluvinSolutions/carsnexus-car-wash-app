@@ -23,6 +23,16 @@ class LocationShopProvider extends ChangeNotifier {
     double radius = 10,
     int? categoryId,
   }) async {
+    // PHASE 4: Skip API call if parameters unchanged (cache optimization)
+    if (lastRequestLat == latitude &&
+        lastRequestLng == longitude &&
+        lastRequestRadius == radius &&
+        lastRequestCategoryId == categoryId &&
+        nearbyShops.isNotEmpty) {
+      // Same request as last time with cached results; skip API call
+      return;
+    }
+
     isLoading = true;
     error = null;
     notifyListeners();

@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:voyzo/Profile/providers/address_provider.dart';
 import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Profile/add_address_screen.dart';
+import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
 import 'package:voyzo/Marketplace/screens/delivery_options_screen.dart';
 import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 
 class AllAddressesScreen extends StatefulWidget {
   final bool fromMarketplaceCheckout;
@@ -42,11 +45,21 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
     // Loading state
     if (provider.isLoading) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(widget.fromMarketplaceCheckout
-              ? 'Select Delivery Address'
-              : 'All Address'),
+        appBar: GradientAppBar(
+          title: Text(
+            widget.fromMarketplaceCheckout
+                ? 'Select Delivery Address'
+                : 'All Address',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           centerTitle: true,
+          leading: IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          ),
         ),
         body: const Center(
           child: CircularProgressIndicator(),
@@ -57,11 +70,21 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
     // Error state with retry
     if (provider.error != null) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(widget.fromMarketplaceCheckout
-              ? 'Select Delivery Address'
-              : 'All Address'),
+        appBar: GradientAppBar(
+          title: Text(
+            widget.fromMarketplaceCheckout
+                ? 'Select Delivery Address'
+                : 'All Address',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           centerTitle: true,
+          leading: IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          ),
         ),
         body: Center(
           child: Column(
@@ -85,12 +108,11 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () {
+              GradientButton(
+                text: 'Retry',
+                onTap: () {
                   provider.fetchAddresses();
                 },
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
               ),
             ],
           ),
@@ -101,11 +123,21 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
     // Empty state
     if (provider.addresses.isEmpty) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(widget.fromMarketplaceCheckout
-              ? 'Select Delivery Address'
-              : 'All Address'),
+        appBar: GradientAppBar(
+          title: Text(
+            widget.fromMarketplaceCheckout
+                ? 'Select Delivery Address'
+                : 'All Address',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           centerTitle: true,
+          leading: IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          ),
         ),
         body: Center(
           child: Column(
@@ -133,8 +165,9 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
               ),
               const SizedBox(height: 16),
               if (widget.fromMarketplaceCheckout)
-                ElevatedButton.icon(
-                  onPressed: () async {
+                GradientButton(
+                  text: 'Add Address',
+                  onTap: () async {
                     // Open add address and refresh list when returning
                     await Navigator.push<void>(
                       context,
@@ -144,8 +177,6 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
                     );
                     if (mounted) provider.fetchAddresses();
                   },
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Address'),
                 ),
             ],
           ),
@@ -155,11 +186,21 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
 
     // Addresses list with optional checkout mode
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.fromMarketplaceCheckout
-            ? 'Select Delivery Address'
-            : 'All Address'),
+      appBar: GradientAppBar(
+        title: Text(
+          widget.fromMarketplaceCheckout
+              ? 'Select Delivery Address'
+              : 'All Address',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         centerTitle: true,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        ),
       ),
       body: Column(
         children: [
@@ -229,73 +270,84 @@ class _AllAddressesScreenState extends State<AllAddressesScreen> {
 
   /// Build profile-mode address item (original style)
   Widget _buildProfileAddressItem(dynamic address, ThemeData theme) {
-    return Card(
-      color: Colors.white,
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    address.line1 ?? 'Address',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accent,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                // Type badge (Home, Work, Other)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _getAddressTypeLabel(address.type),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
+    return InkWell(
+      onTap: () {
+        // Update HomeScreenProvider with selected address so Home updates automatically
+        final homeProv = Provider.of<HomeScreenProvider>(context, listen: false);
+        homeProv.selectedAddress = address;
+        homeProv.notifyListeners();
+
+        // Pop back to previous screen
+        Navigator.pop(context);
+      },
+      child: Card(
+        color: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      address.line1 ?? 'Address',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.accent,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  size: 16,
-                  color: Colors.grey[600],
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${address.city}, ${address.pinCode}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[700],
+                  // Type badge (Home, Work, Other)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _getAddressTypeLabel(address.type),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: Colors.grey[600],
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${address.city}, ${address.pinCode}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.grey[700],
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:google_fonts/google_fonts.dart';
 import 'package:voyzo/Authentication/provider/auth_provider.dart';
 import 'package:voyzo/Authentication/login_screen.dart';
 import 'package:voyzo/Constants/keys_values.dart';
@@ -8,14 +9,21 @@ import 'package:voyzo/HomeAndOrder/provider/car_screen_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/location_shop_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
+import 'package:voyzo/HomeAndOrder/provider/search_history_provider.dart';
+import 'package:voyzo/HomeAndOrder/provider/recently_viewed_provider.dart';
 import 'package:voyzo/Localization/language_localization.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Network/dio_client.dart';
+import 'package:voyzo/Bookings/providers/bookings_history_provider.dart';
+import 'package:voyzo/Bookings/providers/booking_detail_provider.dart';
+import 'package:voyzo/Bookings/providers/booking_review_provider.dart';
+import 'package:voyzo/Bookings/providers/booking_payment_provider.dart';
 import 'package:voyzo/Profile/providers/address_provider.dart';
 import 'package:voyzo/Profile/providers/payment_provider.dart';
 import 'package:voyzo/Profile/providers/profile_provider.dart';
+import 'package:voyzo/Profile/providers/bookmark_provider.dart';
 import 'package:voyzo/Routes/routes.dart';
 import 'package:voyzo/Support/providers/support_tickets_provider.dart';
 import 'package:voyzo/Theme/theme.dart';
@@ -23,6 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'Splash/splash_screen.dart';
 import 'Widgets/bottom_nav_root.dart';
 
 // FIX: Global navigator key for accessing Navigator from anywhere
@@ -30,9 +39,17 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   HttpOverrides.global = MyHttpOverrides();
   await SharedPreferenceUtil.getInstance();
-  runApp(const MyApp());
+
+  runApp(
+      // DevicePreview(                 //Here is the Device preview code
+      //     enabled: !kReleaseMode,
+      //     builder: (context) => const MyApp(),
+      // )
+      const MyApp()
+  );
 }
 
 class MyHttpOverrides extends HttpOverrides {
@@ -102,6 +119,12 @@ class _MyAppState extends State<MyApp> {
           ChangeNotifierProvider<ShopServicesProvider>(
             create: (context) => ShopServicesProvider(),
           ),
+          ChangeNotifierProvider<SearchHistoryProvider>(
+            create: (context) => SearchHistoryProvider(),
+          ),
+          ChangeNotifierProvider<RecentlyViewedProvider>(
+            create: (_) => RecentlyViewedProvider(),
+          ),
           ChangeNotifierProvider<LocationShopProvider>(
             create: (context) => LocationShopProvider(
               RestClient(DioClient().create()),
@@ -116,6 +139,19 @@ class _MyAppState extends State<MyApp> {
           ChangeNotifierProvider<PaymentProvider>(
             create: (context) => PaymentProvider(),
           ),
+          // Bookings module providers
+          ChangeNotifierProvider<BookingHistoryProvider>(
+            create: (context) => BookingHistoryProvider(),
+          ),
+          ChangeNotifierProvider<BookingDetailProvider>(
+            create: (context) => BookingDetailProvider(),
+          ),
+          ChangeNotifierProvider<BookingReviewProvider>(
+            create: (context) => BookingReviewProvider(),
+          ),
+          ChangeNotifierProvider<BookingPaymentProvider>(
+            create: (context) => BookingPaymentProvider(),
+          ),
           // FIX: Add AddressProvider to handle address list fetching
           ChangeNotifierProvider<AddressProvider>(
             create: (context) => AddressProvider(),
@@ -126,6 +162,12 @@ class _MyAppState extends State<MyApp> {
               final dio = DioClient().create();
               final client = RestClient(dio);
               return SupportTicketsProvider(client);
+            },
+          ),
+          ChangeNotifierProvider<BookmarkProvider>(
+            create: (context) {
+              final rest = RestClient(DioClient().create());
+              return BookmarkProvider(rest);
             },
           ),
           // FIX: Add MarketplaceProvider for marketplace feature
@@ -145,8 +187,8 @@ class _MyAppState extends State<MyApp> {
           title: 'Voyzo',
           debugShowCheckedModeBanner: false,
           theme: CustomTheme.lightTheme,
-          // FIX: Use AuthGate to determine initial screen based on login state
-          home: const AuthGate(),
+          // Use SplashScreen as entry point - it handles onboarding logic
+          home: const SplashScreen(),
           // FIX: Add onGenerateRoute to handle named route navigation
           // This is needed because we use both home: (for AuthGate) and named routes (login, register, etc.)
           onGenerateRoute: CustomRouter.allRoutes,
@@ -178,8 +220,27 @@ class _MyAppState extends State<MyApp> {
 }
 
 // FIX: AuthGate widget to determine which screen to show based on login state
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    // PHASE 1: Initialize device location on app startup
+    // This populates HomeScreenProvider with GPS coordinates (or Kolkata fallback)
+    // Called here so all screens have access to current location
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final homeProvider =
+          Provider.of<HomeScreenProvider>(context, listen: false);
+      await homeProvider.initializeDeviceLocation();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +251,7 @@ class AuthGate extends StatelessWidget {
       PrefKey.isLoggedIn,
       defValue: false,
     );
-    
+
     String authToken = SharedPreferenceUtil.getString(
       PrefKey.login,
       defValue: '',

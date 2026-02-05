@@ -30,6 +30,7 @@ import '../../Theme/colors.dart';
 
 class ProfileProvider extends ChangeNotifier {
   bool bookingLoading = false;
+  @Deprecated('Use BookingDetailProvider.bookingDetailsLoading instead')
   bool bookingDetailsLoading = false;
   bool settingsLoading = false;
   bool faqLoading = false;
@@ -43,6 +44,7 @@ class ProfileProvider extends ChangeNotifier {
   List<BookingStatus> completeList = [];
   List<BookingStatus> cancelList = [];
 
+  @Deprecated('Use BookingDetailProvider.details instead')
   BookingDetailsResponseData? details;
   List<FaqResponseData> faqList = [];
   List<Notifications> notification = [];
@@ -53,6 +55,8 @@ class ProfileProvider extends ChangeNotifier {
   Future<BaseModel<BookingResponse>> loadBookings() async {
     BookingResponse response;
     try {
+      bookingLoading = true;
+      notifyListeners();
       pendingList.clear();
       currentList.clear();
       completeList.clear();
@@ -406,8 +410,10 @@ class ProfileProvider extends ChangeNotifier {
     return BaseModel()..data = response;
   }
 
+  @Deprecated('Use BookingReviewProvider.reviewLoader instead')
   bool reviewLoader = false;
 
+  @Deprecated('Use BookingReviewProvider.review() instead')
   Future<BaseModel<ReviewResponse>> review(Map<String, dynamic> body) async {
     ReviewResponse response;
     try {

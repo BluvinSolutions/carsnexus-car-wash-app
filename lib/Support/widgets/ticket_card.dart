@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:voyzo/Theme/colors.dart';
 import '../models/ticket_list_response.dart';
 
 class TicketCard extends StatelessWidget {

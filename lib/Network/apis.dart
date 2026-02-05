@@ -43,13 +43,14 @@ class Api_Endpoints {
   // BOOKING APIs
   static const String getBookings = "booking";
   static const String getBookingDetails = "booking/{id}";
-  static const String getVehical = "vehicle";
-  static const String getVehicalDetails = "vehicle/{id}";
-  static const String addVehicle = "vehicle";
+  static const String getVehical = "vehicles";
+  static const String getVehicalDetails = "vehicles/{id}";
+  static const String addVehicle = "vehicles";
+  static const String deleteVehicle = "vehicles/{id}";
   static const String getVehicleBrands = "vehicleBrand";
   static const String getVehicalModels = "vehicleModel/{id}";
-  static const String getAddress = "address";
-  static const String addAddress = "address";
+  static const String getAddress = "addresses";
+  static const String addAddress = "addresses";
   static const String bookSlot = "booking";
   static const String paymentSettings = "payment/setting";
   static const String bookPayment = "booking/{id}/payment";
@@ -64,8 +65,7 @@ class Api_Endpoints {
   static const String marketplaceCartUpdate = "cart/update";
   static const String marketplaceCartRemove = "cart/remove";
 
-  static const String marketplaceCheckoutDeliveryMethod =
-      "checkout/delivery-method";
+  static const String marketplaceCheckoutDeliveryMethod = "checkout/delivery-method";
   static const String marketplaceCheckoutReview = "checkout/review";
   static const String marketplaceCheckoutPlaceOrder = "checkout/placeorder";
 
@@ -77,6 +77,25 @@ class Api_Endpoints {
   static const String marketplaceOrderDetails = "orders/{id}";  // GET single
   static const String marketplaceOrderCancel = "orders/{id}/cancel"; // POST cancel
   static const String marketplaceInvoice = "invoice/{id}";
+
+  // ===================== USER ACTIVITY =====================
+
+  // ---------- SEARCH HISTORY ----------
+  static const String searchHistory = "search-history";                // GET list
+  static const String searchHistorySave = "search-history";            // POST add
+  static const String searchHistoryDelete = "search-history/{id}";     // DELETE single
+  static const String searchHistoryClear = "search-history";           // DELETE all
+
+  // ---------- RECENTLY VIEWED ----------
+  static const String recentlyViewed = "recently-viewed";              // GET list
+  static const String recentlyViewedTrack = "recently-viewed";         // POST record shop view
+  static const String recentlyViewedClear = "recently-viewed";         // DELETE all
+
+  // ---------- BOOKMARKS ----------   
+  static const String bookmarks = "bookmarks";                         // GET list
+  static const String bookmarksToggle = "bookmarks/toggle";            // POST toggle bookmark
+  static const String bookmarksCheck = "bookmarks/check/{shop_id}";    // GET check bookmarked
+  static const String bookmarksDelete = "bookmarks/{id}";              // DELETE single
 
   // ===================== TICKETS (Support) =====================
 

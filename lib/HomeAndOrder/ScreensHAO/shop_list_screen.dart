@@ -1,103 +1,15 @@
-// import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
-// import 'package:voyzo/Localization/localization_constant.dart';
-// import 'package:voyzo/Theme/colors.dart';
-// import 'package:voyzo/Theme/theme.dart';
-// import 'package:voyzo/Widgets/app_bar_back_icon.dart';
-// import 'package:voyzo/Widgets/constant_widget.dart';
-// import 'package:voyzo/Widgets/shop_list_tile_widget.dart';
-// import 'package:voyzo/lang_const.dart';
-// import 'package:flutter/material.dart';
-// import 'package:flutter_spinkit/flutter_spinkit.dart';
-// import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
-// import 'package:provider/provider.dart';
-//
-// class ShopListScreen extends StatefulWidget {
-//   final bool isBestShop;
-//   final int? serviceId;
-//
-//   const ShopListScreen({
-//     super.key,
-//     required this.isBestShop,
-//     this.serviceId,
-//   });
-//
-//   @override
-//   State<ShopListScreen> createState() => _ShopListScreenState();
-// }
-//
-// class _ShopListScreenState extends State<ShopListScreen> {
-//   late ShopServicesProvider shopServicesProvider;
-//
-//   @override
-//   void initState() {
-//     shopServicesProvider =
-//         Provider.of<ShopServicesProvider>(context, listen: false);
-//     if (widget.isBestShop) {
-//       shopServicesProvider.getListOfShops();
-//       shopServicesProvider.loading = true;
-//     } else {
-//       shopServicesProvider.showService(widget.serviceId!);
-//       shopServicesProvider.serviceDetailsLoading = true;
-//     }
-//     super.initState();
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     shopServicesProvider = Provider.of<ShopServicesProvider>(context);
-//     return ModalProgressHUD(
-//       inAsyncCall: shopServicesProvider.loading ||
-//           shopServicesProvider.serviceDetailsLoading,
-//       opacity: 0.5,
-//       progressIndicator: const SpinKitPulsingGrid(
-//         color: AppColors.primary,
-//         size: 50.0,
-//       ),
-//       child: Scaffold(
-//         backgroundColor: AppColors.white,
-//         appBar: AppBar(
-//           leading: const AppBarBack(),
-//           title: Text(
-//             getTranslated(context, LangConst.bestShops).toString(),
-//           ),
-//         ),
-//         body: ListView.separated(
-//           separatorBuilder: (context, index) => const HeightBox(15),
-//           itemCount: widget.isBestShop
-//               ? shopServicesProvider.shopList.length
-//               : shopServicesProvider.serviceShopList.length,
-//           shrinkWrap: true,
-//           padding: const EdgeInsets.only(
-//             left: Amount.screenMargin,
-//             right: Amount.screenMargin,
-//             top: Amount.screenMargin,
-//             bottom: Amount.screenMargin,
-//           ),
-//           physics: const NeverScrollableScrollPhysics(),
-//           itemBuilder: (context, index) {
-//             return ShopListTileWidget(
-//               items: widget.isBestShop
-//                   ? shopServicesProvider.shopList[index]
-//                   : shopServicesProvider.serviceShopList[index],
-//             );
-//           },
-//         ),
-//       ),
-//     );
-//   }
-// }
 
-// lib/Screens/shop_list_screen.dart
 import 'dart:convert';
 import 'dart:math' show cos, sqrt, asin, pi, sin;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'package:voyzo/HomeAndOrder/provider/home_screen_provider.dart';
+import 'package:voyzo/HomeAndOrder/provider/location_shop_provider.dart';
 import 'package:voyzo/HomeAndOrder/provider/shop_services_provider.dart';
 import 'package:voyzo/Localization/localization_constant.dart';
 import 'package:voyzo/Theme/colors.dart';
@@ -105,6 +17,7 @@ import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
 import 'package:voyzo/Widgets/shop_list_tile_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 import 'package:voyzo/lang_const.dart';
 
 import '../model/shop_with_distance.dart';
@@ -125,6 +38,8 @@ class ShopListScreen extends StatefulWidget {
 
 class _ShopListScreenState extends State<ShopListScreen> {
   late ShopServicesProvider _provider;
+  late HomeScreenProvider _homeProvider;
+  late LocationShopProvider _locationProvider;
 
   // Location & Radius
   double? _selectedLat;
@@ -139,6 +54,8 @@ class _ShopListScreenState extends State<ShopListScreen> {
   void initState() {
     super.initState();
     _provider = Provider.of<ShopServicesProvider>(context, listen: false);
+    _homeProvider = Provider.of<HomeScreenProvider>(context, listen: false);
+    _locationProvider = Provider.of<LocationShopProvider>(context, listen: false);
 
     if (widget.isBestShop) {
       _provider.getListOfShops();
@@ -149,7 +66,15 @@ class _ShopListScreenState extends State<ShopListScreen> {
     }
 
     _initWebView();
-    _getCurrentLocation();
+    // PHASE 2: Initialize from HomeScreenProvider (single source of truth)
+    // No local GPS call; use centralized location
+    _initLocationFromProvider();
+  }
+
+  // PHASE 2: Read initial location from HomeScreenProvider instead of fetching locally
+  void _initLocationFromProvider() {
+    _selectedLat = _homeProvider.currentLatitude ?? 22.5726;
+    _selectedLng = _homeProvider.currentLongitude ?? 88.3639;
   }
 
   // Safe translation helper
@@ -183,7 +108,14 @@ class _ShopListScreenState extends State<ShopListScreen> {
           _selectedLng = lng;
         });
 
-        if (isLive) await _drawRadiusCircle(lat, lng, _radiusKm);
+        if (isLive) {
+          // Live drag event; only update circle
+          await _drawRadiusCircle(lat, lng, _radiusKm);
+        } else {
+          // PHASE 3: Pin movement finished (drag end or map click)
+          // Reload shops from API at new location
+          await _reloadShops(lat, lng, _radiusKm);
+        }
       },
     );
   }
@@ -236,26 +168,24 @@ function move(lat,lng,radius){
     await _webCtrl.runJavaScript('move($lat,$lng,$radiusKm);');
   }
 
-  Future<void> _getCurrentLocation() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return;
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) return;
+  // PHASE 3: Reload shops from API when pin movement finishes
+  // This ensures shops list reflects the new map pin location
+  Future<void> _reloadShops(double lat, double lng, double radiusKm) async {
+    // Call LocationShopProvider to fetch shops at new location
+    await _locationProvider.fetchNearbyShops(
+      latitude: lat,
+      longitude: lng,
+      radius: radiusKm,
+    );
+    // Rebuild UI with new filtered shops
+    if (mounted) {
+      setState(() {});
     }
-    if (permission == LocationPermission.deniedForever) return;
-
-    try {
-      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
-      setState(() {
-        _selectedLat = pos.latitude;
-        _selectedLng = pos.longitude;
-      });
-      await _drawRadiusCircle(_selectedLat!, _selectedLng!, _radiusKm);
-    } catch (_) {}
   }
+
+  // DEPRECATED: Removed local GPS call (now handled by HomeScreenProvider centrally)
+  // This was causing duplicate Geolocator calls and inconsistent location state
+  // Future<void> _getCurrentLocation() async { ... }
 
   List<ShopWithDistance> _filteredShops() {
     if (_selectedLat == null || _selectedLng == null) return [];
@@ -323,12 +253,12 @@ function move(lat,lng,radius){
       progressIndicator: const SpinKitPulsingGrid(color: AppColors.primary, size: 50.0),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: Text(tr(LangConst.bestShops)),
           actions: [
             IconButton(
-              icon: const Icon(Icons.location_on, color: AppColors.primary),
+              icon: const Icon(Icons.location_on, color: Colors.white),
               tooltip: tr(LangConst.tapToAdjust),
               onPressed: _openLocationPicker,
             ),

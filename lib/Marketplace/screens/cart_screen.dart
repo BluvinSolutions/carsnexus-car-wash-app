@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'dart:io';
 
+import 'package:voyzo/Theme/colors.dart';
+import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Marketplace/models/cart_item.dart';
 import 'package:voyzo/Marketplace/providers/marketplace_provider.dart';
-import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Profile/all_addresses_screen.dart';
+import 'package:voyzo/Marketplace/widgets/product_tile.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
 
 class MarketplaceCartScreen extends StatefulWidget {
   const MarketplaceCartScreen({super.key});
@@ -32,7 +35,7 @@ class _MarketplaceCartScreenState extends State<MarketplaceCartScreen> {
       _items = items;
       _subtotal = items.fold<double>(
         0.0,
-        (sum, item) => sum + (item.product.finalPrice * item.qty),
+            (sum, item) => sum + ((item.product.finalPrice ?? 0) * item.qty),
       );
       _loading = false;
     });
@@ -43,7 +46,7 @@ class _MarketplaceCartScreenState extends State<MarketplaceCartScreen> {
     setState(() {
       _subtotal = _items.fold<double>(
         0.0,
-        (sum, item) => sum + (item.product.finalPrice * item.qty),
+            (sum, item) => sum + ((item.product.finalPrice ?? 0) * item.qty),
       );
     });
   }
@@ -91,127 +94,146 @@ class _MarketplaceCartScreenState extends State<MarketplaceCartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your Cart'),
+      appBar: GradientAppBar(
+        title: Text(
+          'Your Cart (${_items.length})',
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
         centerTitle: false,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : _items.isEmpty
-              ? const Center(child: Text('Your cart is empty'))
-              : Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Cart items list
-                      Expanded(
-                        child: ListView.separated(
-                          itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final item = _items[index];
-                            return _buildCartItemCard(item);
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Summary card below items
-                      _buildSummaryCard(),
-                    ],
-                  ),
-                ),
-    );
-  }
-
-  /// Build individual cart item card with quantity controls
-  Widget _buildCartItemCard(CartItem item) {
-    return Card(
-      elevation: 2,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            // product image
-            SizedBox(
-              width: 64,
-              height: 64,
-              child: item.product.image != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        item.product.image!,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : const Icon(Icons.image),
-            ),
-            const SizedBox(width: 12),
-            // product text
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.product.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '₹${item.product.finalPrice.toStringAsFixed(2)}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Quantity controls
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+          ? SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.remove),
-                  onPressed: () =>
-                      _updateItemQty(item, item.qty - 1),
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  padding: EdgeInsets.zero,
+                const Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 48,
+                  color: AppColors.subText,
                 ),
+                const SizedBox(height: 16),
                 Text(
-                  '${item.qty}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
+                  'Your cart is empty',
+                  style: Typographies.textTheme.titleMedium,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: () =>
-                      _updateItemQty(item, item.qty + 1),
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  padding: EdgeInsets.zero,
+                const SizedBox(height: 4),
+                Text(
+                  'Add items to proceed to checkout',
+                  style: Typographies.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
-          ],
+          ),
+        ),
+      )
+          : RefreshIndicator(
+        onRefresh: () async {
+          final vm = Provider.of<MarketplaceProvider>(
+            context,
+            listen: false,
+          );
+          await vm.refreshCart();
+          setState(() {
+            _items = vm.deliveryItems;
+            _recalculateSubtotal();
+          });
+        },
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                // Cart items list
+                Expanded(
+                  child: ListView.separated(
+                    physics: Platform.isIOS 
+                        ? const BouncingScrollPhysics()
+                        : const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 100),
+                    itemCount: _items.length,
+                    separatorBuilder: (_, __) =>
+                    const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final item = _items[index];
+                      return ProductTile(
+                        mode: ProductTileMode.cart,
+                        layout: ProductTileLayout.horizontal,
+                        product: item.product,
+                        currentQuantity: item.qty,
+                        onQuantityChanged: (newQty) => _updateItemQty(item, newQty),
+                        onRemove: () async {
+                          // Save the original item for potential revert
+                          final originalItem = item;
+
+                          // Optimistically remove from UI
+                          setState(() {
+                            _items.removeWhere((i) => i.id == item.id);
+                          });
+                          _recalculateSubtotal();
+
+                          // Show success snackbar
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Item removed from cart'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          }
+
+                          // Call API to remove from backend
+                          try {
+                            final vm = Provider.of<MarketplaceProvider>(
+                              context,
+                              listen: false,
+                            );
+                            await vm.removeCartItem(item.id);
+                          } catch (e) {
+                            // On error, show error with undo and revert
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text('Failed to remove item'),
+                                  duration: const Duration(seconds: 3),
+                                  action: SnackBarAction(
+                                    label: 'Undo',
+                                    onPressed: () {
+                                      setState(() {
+                                        _items.add(originalItem);
+                                      });
+                                      _recalculateSubtotal();
+                                    },
+                                  ),
+                                ),
+                              );
+                              // Revert optimistic update
+                              setState(() {
+                                _items.add(originalItem);
+                              });
+                              _recalculateSubtotal();
+                            }
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildSummaryCard(),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -219,69 +241,85 @@ class _MarketplaceCartScreenState extends State<MarketplaceCartScreen> {
 
   /// Build summary card
   Widget _buildSummaryCard() {
+    final ctaEnabled = _items.isNotEmpty;
+
     return Card(
-      elevation: 2,
-      color: Colors.white,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Summary',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
+              style: Typographies.textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Subtotal: ₹${_subtotal.toStringAsFixed(2)}',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.black,
-              ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Subtotal',
+                  style: Typographies.textTheme.bodyMedium,
+                ),
+                Text(
+                  '₹${_subtotal.toStringAsFixed(2)}',
+                  style: Typographies.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  final result = await Navigator.push<dynamic>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AllAddressesScreen(
-                        fromMarketplaceCheckout: true,
-                        subtotal: _subtotal,
+              child: AnimatedOpacity(
+                opacity: ctaEnabled ? 1.0 : 0.5,
+                duration: const Duration(milliseconds: 180),
+                child: ElevatedButton(
+                  onPressed: ctaEnabled
+                      ? () async {
+                    final result = await Navigator.push<dynamic>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AllAddressesScreen(
+                          fromMarketplaceCheckout: true,
+                          subtotal: _subtotal,
+                        ),
                       ),
-                    ),
-                  );
+                    );
 
-                  if (result != null) {
-                    if (result is Map<String, dynamic>) {
-                      final addressId = result['addressId'];
-                      final deliveryType = result['deliveryType'];
-                      final subtotalReturned = result['subtotal'];
-                      debugPrint('Marketplace checkout payload: address=$addressId, delivery=$deliveryType, subtotal=$subtotalReturned');
-                    } else if (result is int) {
-                      debugPrint('Selected address for marketplace checkout: $result');
-                    } else {
-                      debugPrint('Selected address (unknown payload): $result');
+                    if (result != null) {
+                      if (result is Map<String, dynamic>) {
+                        final addressId = result['addressId'];
+                        final deliveryType = result['deliveryType'];
+                        final subtotalReturned = result['subtotal'];
+                        debugPrint('Marketplace checkout payload: address=$addressId, delivery=$deliveryType, subtotal=$subtotalReturned');
+                      } else if (result is int) {
+                        debugPrint('Selected address for marketplace checkout: $result');
+                      } else {
+                        debugPrint('Selected address (unknown payload): $result');
+                      }
+                      // TODO: later we will call the checkout/delivery method API with this data.
                     }
-                    // TODO: later we will call the checkout/delivery method API with this data.
                   }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ctaEnabled
+                        ? AppColors.primary
+                        : AppColors.primary.withOpacity(AppColors.disabledOpacity ?? 0.5),
+                    foregroundColor: ctaEnabled ? Colors.white : AppColors.surfaceDim,
+                    disabledForegroundColor: AppColors.surfaceDim,
+                  ),
+                  child: const Text('Proceed to Checkout'),
                 ),
-                child: const Text('Proceed to Checkout'),
               ),
             ),
           ],

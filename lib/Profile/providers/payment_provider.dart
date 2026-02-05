@@ -379,9 +379,7 @@ import 'package:voyzo/Network/base_model.dart';
 import 'package:voyzo/Network/server_error.dart';
 import 'package:voyzo/Profile/models/booking_payment_response.dart';
 import 'package:voyzo/Profile/models/payment_keys_response.dart';
-import 'package:voyzo/Theme/colors.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 class PaymentProvider extends ChangeNotifier {
   // REAL PAYMENT INTEGRATION WILL BE ADDED LATER
@@ -419,10 +417,10 @@ class PaymentProvider extends ChangeNotifier {
     }
   }
 
-  /// Mock Stripe payment - UI only
-  Future<bool> stripePayment(int id, String amount, String currencyCode, BuildContext context) async {
+  /// Mock Stripe payment - returns success/failure only
+  Future<String?> stripePayment(int id, String amount, String currencyCode) async {
     // TODO: Integrate Stripe payment SDK later
-    // For now, simulate payment UI
+    // For now, simulate payment without any UI calls
     try {
       bookingId = id;
       paymentAmount = double.parse(amount);
@@ -434,74 +432,49 @@ class PaymentProvider extends ChangeNotifier {
       // Simulate payment delay
       await Future.delayed(const Duration(seconds: 2));
       
-      // Mock: Show success
+      // Mock: Return success with mock transaction ID
       // TODO: Call real backend endpoint: paymentAPI() when ready
-      _showMockSuccessDialog(context, "STRIPE-MOCK-${DateTime.now().millisecondsSinceEpoch}");
-      return true;
+      return "STRIPE-MOCK-${DateTime.now().millisecondsSinceEpoch}";
     } catch (e) {
-      _showMockErrorDialog(context);
-      return false;
+      return null;  // Returning null indicates failure
     }
   }
 
   /// Mock error dialog
-  void _showMockErrorDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => const AlertDialog(
-        surfaceTintColor: AppColors.white,
-        backgroundColor: AppColors.white,
-        content: Row(children: [Icon(Icons.cancel, color: Colors.red), SizedBox(width: 8), Text("Payment Failed (Mock)")]),
-      ),
-    );
+  String? _lastErrorMessage;
+  
+  void setErrorMessage(String message) {
+    _lastErrorMessage = message;
+  }
+  
+  String? getErrorMessage() {
+    return _lastErrorMessage;
   }
 
-  /// Mock success dialog
-  void _showMockSuccessDialog(BuildContext context, String transactionId) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        surfaceTintColor: AppColors.white,
-        backgroundColor: AppColors.white,
-        title: const Text("Payment Successful (Mock)!", textAlign: TextAlign.center, style: TextStyle(color: AppColors.primary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("Transaction ID:", style: TextStyle(fontSize: 14)),
-            Text(transactionId, style: const TextStyle(fontSize: 14)),
-            const SizedBox(height: 12),
-            Text("Amount: $currencyCode$paymentAmount", style: const TextStyle(fontSize: 14)),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(_), child: const Text("OK")),
-        ],
-      ),
-    );
-  }
+  /// Mock success dialog - removed (moved to Screen)
+  // Dialog UI should NEVER be in provider
 
-  /// Mock Razorpay payment - UI only
-  Future<bool> razorpayPayment(int id, double amount, String currency) async {
+
+  /// Mock Razorpay payment - returns transaction ID or null
+  Future<String?> razorpayPayment(int id, double amount, String currency) async {
     // TODO: Integrate Razorpay payment SDK later
-    bookingId = id;
-    paymentAmount = amount;
-    
-    // TODO: Initialize real Razorpay and open payment UI
-    // _razorpay = Razorpay();
-    // _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
-    // _razorpay.open(options);
-    
-    // Mock: Simulate payment submission
-    await Future.delayed(const Duration(seconds: 1));
-    
-    // Mock success (in real flow, callbacks would handle this)
-    if (navigatorKey.currentContext != null) {
-      _showMockSuccessDialog(navigatorKey.currentContext!, "RAZORPAY-MOCK-${DateTime.now().millisecondsSinceEpoch}");
-      await Future.delayed(const Duration(seconds: 2));
-      Navigator.of(navigatorKey.currentContext!).pop(true);
+    try {
+      bookingId = id;
+      paymentAmount = amount;
+      
+      // TODO: Initialize real Razorpay and open payment UI
+      // _razorpay = Razorpay();
+      // _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
+      // _razorpay.open(options);
+      
+      // Mock: Simulate payment submission
+      await Future.delayed(const Duration(seconds: 1));
+      
+      // Mock success - return transaction ID
+      return "RAZORPAY-MOCK-${DateTime.now().millisecondsSinceEpoch}";
+    } catch (e) {
+      return null;  // Returning null indicates failure
     }
-    
-    return true;
   }
 
   /// Mock payment done - does NOT call backend API
@@ -551,5 +524,3 @@ class PaymentProvider extends ChangeNotifier {
     }
   }
 }
-
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();

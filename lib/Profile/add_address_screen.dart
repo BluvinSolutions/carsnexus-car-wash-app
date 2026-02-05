@@ -227,6 +227,8 @@ import 'package:voyzo/Theme/colors.dart';
 import 'package:voyzo/Theme/theme.dart';
 import 'package:voyzo/Widgets/app_bar_back_icon.dart';
 import 'package:voyzo/Widgets/constant_widget.dart';
+import 'package:voyzo/Widgets/gradient_app_bar.dart';
+import 'package:voyzo/Widgets/gradient_button.dart';
 import 'package:voyzo/lang_const.dart';
 
 // INFO: Leaflet map (webview + OpenStreetMap tiles) configuration reused by add_new_address.dart
@@ -251,7 +253,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   bool _mapReady = false;
   bool _hasReceivedInitialJsMessage = false;
 
-  double _lat = 22.5726; // Kolkata fallback
+  // PHASE 2: Initialize from HomeScreenProvider (single source of truth)
+  double _lat = 22.5726; // Fallback only if provider not ready
   double _lng = 88.3639;
 
   Timer? _debounceTimer;
@@ -261,8 +264,14 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     super.initState();
     _provider = Provider.of<HomeScreenProvider>(context, listen: false);
     _initWebView();
-    // ❌ REMOVED: Auto-detect location on screen open
-    // _getCurrentLocation();
+    // PHASE 2: Initialize map with device location from provider
+    _initLocationFromProvider();
+  }
+
+  // PHASE 2: Read initial location from HomeScreenProvider instead of fetching locally
+  void _initLocationFromProvider() {
+    _lat = _provider.currentLatitude ?? 22.5726;
+    _lng = _provider.currentLongitude ?? 88.3639;
   }
 
   // ───── Initialise WebView ─────
@@ -394,6 +403,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   }
 
   // ───── GET LOCATION + PERMISSION POPUP ─────
+  // PHASE 6: Manual refresh only (auto-initialization removed; use provider location)
+  // User can tap "Use Current Location" button to refresh if location changed since app start
   Future<void> _getCurrentLocation() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -523,7 +534,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: AppBar(
+        appBar: GradientAppBar(
           leading: const AppBarBack(),
           title: Text(getTranslated(context, LangConst.addAddress).toString()),
         ),
@@ -621,19 +632,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               const HeightBox(35),
 
               // Save Button
-              ElevatedButton(
-                onPressed: _saveAddress,
-                style: AppButtonStyle.filledMedium.copyWith(
-                  minimumSize: WidgetStatePropertyAll(
-                    Size(MediaQuery.of(context).size.width, 50),
-                  ),
-                ),
-                child: Text(
-                  getTranslated(context, LangConst.addAddress).toString(),
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge!
-                      .copyWith(color: AppColors.white),
+              SizedBox(
+                width: MediaQuery.of(context).size.width,
+                height: 50,
+                child: GradientButton(
+                  text: getTranslated(context, LangConst.addAddress).toString(),
+                  onTap: _saveAddress,
+                  padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
                 ),
               ),
             ],

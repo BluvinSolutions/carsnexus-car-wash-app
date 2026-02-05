@@ -1,11 +1,11 @@
 import 'dart:developer';
 
-import 'package:dio/dio.dart' show MultipartFile;
 import 'package:dio/dio.dart';
 import 'package:voyzo/Support/models/ticket_detail_response.dart';
 import 'package:flutter/foundation.dart';
 import 'package:voyzo/Network/api_service.dart';
 import 'package:voyzo/Support/models/ticket_list_response.dart';
+import 'package:voyzo/Support/models/ticket_reply.dart';
 
 class SupportTicketsProvider extends ChangeNotifier {
   final RestClient api;
@@ -40,6 +40,11 @@ class SupportTicketsProvider extends ChangeNotifier {
     'Completed': null,
     'Closed': null,
   };
+
+  // Reply management
+  List<TicketReply> replies = [];
+  bool repliesLoading = false;
+  bool replyLoading = false;
 
   List<Ticket> ticketsByStatus(String status) =>
       _tickets[status] ?? const [];
@@ -137,6 +142,89 @@ class SupportTicketsProvider extends ChangeNotifier {
       log('Unknown error fetching ticket detail for id=$id',
           error: e, stackTrace: st);
       return null;
+    }
+  }
+
+  /// Fetch all replies for a ticket by ID
+  Future<void> fetchReplies(int ticketId) async {
+    try {
+      repliesLoading = true;
+      notifyListeners();
+
+      final response = await api.getTicketReplies(ticketId);
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> json = response.data;
+
+        if (json['success'] == true && json['data'] != null) {
+          final List<dynamic> repliesData = json['data'] as List<dynamic>;
+          replies = repliesData
+              .map((reply) => TicketReply.fromJson(reply as Map<String, dynamic>))
+              .toList();
+        } else {
+          replies = [];
+        }
+      } else {
+        replies = [];
+      }
+
+      repliesLoading = false;
+      notifyListeners();
+    } catch (e, st) {
+      log('Error fetching ticket replies for id=$ticketId', error: e, stackTrace: st);
+      replies = [];
+      repliesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Send a reply to a ticket
+  Future<bool> sendReply(int ticketId, String message) async {
+    try {
+      replyLoading = true;
+      notifyListeners();
+
+      final response = await api.replyToTicket(
+        ticketId,
+        {'message': message},
+      );
+
+      replyLoading = false;
+      notifyListeners();
+
+      if ((response.code ?? 0) == 200 || (response.code ?? 0) == 201) {
+        // Refresh replies list after sending
+        await fetchReplies(ticketId);
+        return true;
+      } else {
+        log('Error sending reply: ${response.message ?? "Unknown error"}');
+        return false;
+      }
+    } catch (e, st) {
+      log('Error sending ticket reply', error: e, stackTrace: st);
+      replyLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Delete a reply by ID
+  Future<bool> deleteReply(int replyId, int ticketId) async {
+    try {
+      final response = await api.deleteReply(replyId);
+
+      if ((response.code ?? 0) == 200 || (response.code ?? 0) == 204) {
+        // Remove from local list
+        replies.removeWhere((reply) => reply.id == replyId);
+        notifyListeners();
+        return true;
+      } else {
+        log('Error deleting reply: ${response.message ?? "Unknown error"}');
+        return false;
+      }
+    } catch (e, st) {
+      log('Error deleting ticket reply', error: e, stackTrace: st);
+      return false;
     }
   }
 }
